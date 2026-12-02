@@ -298,74 +298,62 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
               {filtered.length === 0 ? (
                 <EmptyState icon={Radio} title="No alerts right now" detail={query ? 'Try a different search or filter.' : 'New SOS alerts will appear here.'} />
               ) : (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Student</th><th>Type</th><th>Location</th><th>Waiting</th><th>Status</th><th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {unresolved.map((alert) => {
-                        const w = waitingText(alert, now);
-                        const isSelected = selected?.id === alert.id;
-                        return (
-                          <tr key={alert.id}
-                            className={`clickable ${isSelected ? 'selected' : ''}`}
-                            style={recentIds.has(alert.id) ? { animation: 'highlightRow 3s ease' } : undefined}
-                            tabIndex={0}
-                            aria-selected={isSelected}
-                            onClick={() => { setSelectedId(alert.id); setDrawerOpen(true); }}
-                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(alert.id); setDrawerOpen(true); } }}
-                          >
-                            <td>
-                              <div style={{ fontWeight: 600 }}>{alert.studentName}</div>
-                              <div className="muted" style={{ fontSize: '0.8125rem' }}>{alert.studentIdNumber} · {programName(alert.programCode)}</div>
-                            </td>
-                            <td><TypeBadge type={alert.emergencyType} /></td>
-                            <td>
-                              <div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || 'Unknown location'}</div>
-                              <div className="muted" style={{ fontSize: '0.8125rem' }}>{locationSourceLabel(alert.locationSource)}</div>
-                            </td>
-                            <td>
-                              {w.text ? <span style={{ fontSize: '0.875rem', fontWeight: w.urgent ? 700 : 400, color: w.urgent ? 'var(--danger)' : 'var(--text-muted)' }}>{w.text}</span> : <span className="muted">—</span>}
-                            </td>
-                            <td><StatusBadge status={alert.status} /></td>
-                            <td onClick={(e) => e.stopPropagation()}>
-                              {alert.status === 'active' ? (
-                                <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onAcknowledge(alert)}>Acknowledge</button>
-                              ) : alert.status === 'acknowledged' ? (
-                                <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onResolve(alert)}>Resolve</button>
-                              ) : null}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="queue-list">
+                  {unresolved.map((alert) => {
+                    const w = waitingText(alert, now);
+                    const isSelected = selected?.id === alert.id;
+                    return (
+                      <div key={alert.id}
+                        className={`queue-card ${isSelected ? 'selected' : ''}`}
+                        style={recentIds.has(alert.id) ? { animation: 'highlightRow 3s ease' } : undefined}
+                        tabIndex={0}
+                        aria-selected={isSelected}
+                        onClick={() => { setSelectedId(alert.id); setDrawerOpen(true); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(alert.id); setDrawerOpen(true); } }}
+                      >
+                        <div className="queue-card-info">
+                          <div className="row" style={{ gap: 'var(--space-2)' }}>
+                            <strong className="queue-card-name">{alert.studentName}</strong>
+                            <TypeBadge type={alert.emergencyType} />
+                          </div>
+                          <div className="muted" style={{ fontSize: '0.8125rem' }}>{alert.studentIdNumber} · {programName(alert.programCode)}</div>
+                          <div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || 'Unknown location'}</div>
+                          <div className="muted" style={{ fontSize: '0.8125rem' }}>{locationSourceLabel(alert.locationSource)}</div>
+                          {w.text ? <div style={{ fontSize: '0.875rem', fontWeight: w.urgent ? 700 : 400, color: w.urgent ? 'var(--danger)' : undefined }}>{w.text}</div> : null}
+                        </div>
+                        <div className="queue-card-action">
+                          {alert.status === 'active' ? (
+                            <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onAcknowledge(alert)}>Acknowledge</button>
+                          ) : alert.status === 'acknowledged' ? (
+                            <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onResolve(alert)}>Resolve</button>
+                          ) : null}
+                          <StatusBadge status={alert.status} />
+                        </div>
+                      </div>
+                    );
+                  })}
                   {resolved.length > 0 ? (
-                    <details style={{ borderTop: '1px solid var(--border)' }}>
+                    <details className="queue-resolved">
                       <summary style={{ padding: '10px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-muted)' }}>Earlier today ({resolved.length})</summary>
-                      <table>
-                        <tbody>
-                          {resolved.map((alert) => (
-                            <tr key={alert.id} className={`clickable ${selected?.id === alert.id ? 'selected' : ''}`} tabIndex={0}
-                              onClick={() => { setSelectedId(alert.id); setDrawerOpen(true); }}
-                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(alert.id); setDrawerOpen(true); } }}>
-                              <td><div style={{ fontWeight: 600 }}>{alert.studentName}</div><div className="muted" style={{ fontSize: '0.8125rem' }}>{alert.studentIdNumber} · {programName(alert.programCode)}</div></td>
-                              <td><TypeBadge type={alert.emergencyType} /></td>
-                              <td><div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || 'Unknown'}</div></td>
-                              <td><span className="muted" style={{ fontSize: '0.875rem' }}>Resolved</span></td>
-                              <td><StatusBadge status={alert.status} /></td>
-                              <td><span className="muted">Done</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      <div className="queue-list">
+                        {resolved.map((alert) => (
+                          <div key={alert.id} className={`queue-card ${selected?.id === alert.id ? 'selected' : ''}`} tabIndex={0}
+                            onClick={() => { setSelectedId(alert.id); setDrawerOpen(true); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(alert.id); setDrawerOpen(true); } }}>
+                            <div className="queue-card-info">
+                              <div className="row" style={{ gap: 'var(--space-2)' }}><strong>{alert.studentName}</strong><TypeBadge type={alert.emergencyType} /></div>
+                              <div className="muted" style={{ fontSize: '0.8125rem' }}>{alert.studentIdNumber} · {programName(alert.programCode)}</div>
+                              <div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || 'Unknown'}</div>
+                            </div>
+                            <div className="queue-card-action"><StatusBadge status={alert.status} /><span className="muted" style={{ fontSize: '0.875rem' }}>Resolved</span></div>
+                          </div>
+                        ))}
+                      </div>
                     </details>
                   ) : null}
                 </div>
               )}
+
             </section>
 
             {showMap ? (

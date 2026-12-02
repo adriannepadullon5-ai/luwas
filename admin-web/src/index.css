@@ -402,7 +402,17 @@ label.card:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 
 .banner-offline { background: var(--danger-soft); color: var(--danger); }
 
 /* Live response */
-.live-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: start; }
+.queue-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.queue-card {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3);
+  flex-wrap: wrap; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-raised); min-width: 0;
+}
+.queue-card.selected { border-color: var(--accent); }
+.queue-card-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 320px; }
+.queue-card-name { font-size: 0.9375rem; }
+.queue-card-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.live-grid { display: grid; grid-template-columns: minmax(380px, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: start; }
 @media (max-width: 1200px) { .live-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1023px) { .live-grid { grid-template-columns: 1fr; } }
 @keyframes highlightRow { 0% { background: color-mix(in srgb, var(--danger) 18%, transparent); } 100% { background: transparent; } }
