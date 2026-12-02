@@ -3,7 +3,6 @@ import { Platform } from 'react-native';
 import { Broadcast, DirectoryPerson, SosAlert, SyncState } from '../types';
 import { ApiError } from './apiError';
 import { DEMO_ENABLED } from './config';
-import { isPrivateNetworkHost } from './network';
 import { configuredDefaultServerUrl } from './serverDefaults';
 
 const TIMEOUT_MS = 4_500;
@@ -55,25 +54,28 @@ export function normalizeServerUrl(value: string): string {
   return `${__DEV__ || DEMO_ENABLED ? 'http' : 'https'}://${trimmed}`;
 }
 
+function allowCleartextTraffic(): boolean {
+  return Constants.expoConfig?.extra?.allowCleartextTraffic === true;
+}
+
 /**
- * Production builds only talk to HTTPS servers, so a typo or a tricked user cannot send
- * emergency data (names, locations, disability details) over plain text. Development builds
- * allow http:// for the LAN demo, and so do deliberate demo builds (EXPO_PUBLIC_DEMO_MODE=true),
- * but only to private-network addresses, never to a server on the public internet.
+ * Single source of truth: app.config.ts sets the native Android cleartext flag and
+ * exposes extra.allowCleartextTraffic, read here from expo-constants. Production/EAS
+ * production builds keep https only; local preview/dev builds may use http.
  */
 export function isAllowedServerUrl(value: string): boolean {
   if (!/^https?:\/\/[^\s/]+/i.test(value)) return false;
   if (/^https:\/\//i.test(value)) return true;
   if (__DEV__) return true;
-  return DEMO_ENABLED && isPrivateNetworkHost(value);
+  return allowCleartextTraffic();
 }
 
 export function serverUrlProblem(value: string): string | null {
   const normalized = normalizeServerUrl(value);
   if (!normalized) return 'Enter the address of the Luwas sync server.';
   if (!isAllowedServerUrl(normalized)) {
-    return DEMO_ENABLED
-      ? 'Demo builds only connect to https servers or to a server on your own Wi-Fi (for example 192.168.x.x).'
+    return allowCleartextTraffic()
+      ? 'Use an https:// address, or an http:// address on your local network.'
       : 'This build only connects to secure (https) servers.';
   }
   return null;

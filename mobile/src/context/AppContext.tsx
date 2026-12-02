@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { DEMO_ENABLED } from '../lib/config';
 import { savedOrConfiguredServerUrl } from '../lib/serverDefaults';
 import { useShakeSos } from '../hooks/useShakeSos';
@@ -100,10 +101,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ]);
       if (!mounted) return;
 
+      const allowLoopback = Platform.OS === 'web';
       const nextPrefs: Preferences = {
         ...DEFAULT_PREFERENCES,
         ...(storedPrefs ?? {}),
-        serverUrl: savedOrConfiguredServerUrl(storedPrefs?.serverUrl, defaultServerUrl()),
+        serverUrl: savedOrConfiguredServerUrl(storedPrefs?.serverUrl, defaultServerUrl(), { allowLoopback }),
         acknowledgedBroadcastIds: storedPrefs?.acknowledgedBroadcastIds ?? [],
         // A signed-in server session always means live sync; a demo session never does.
         liveSync: Boolean(session?.token),

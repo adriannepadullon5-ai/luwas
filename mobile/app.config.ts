@@ -5,17 +5,19 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const GOOGLE_SERVICES_FILE = './google-services.json';
 
 /**
- * Android blocks cleartext HTTP in release builds by default. The preview/demo APK
- * needs it to reach a LAN sync server over http://, so that build profile sets
- * LUWAS_ALLOW_CLEARTEXT_TRAFFIC=true in eas.json. Other profiles keep Android's
- * default, and the app still rejects public http:// servers in isAllowedServerUrl().
+ * Android blocks cleartext HTTP in release builds by default. Local preview builds
+ * need it to reach a LAN sync server over http://, so that build profile sets
+ * LUWAS_ALLOW_CLEARTEXT_TRAFFIC=true. app.config.ts is the single source: it enables
+ * the native manifest flag and exposes extra.allowCleartextTraffic, which the JS
+ * URL check reads from expo-constants so manifest and runtime cannot disagree.
  */
 export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
   const plugins: ExpoConfig['plugins'] = [...(config.plugins ?? []), 'expo-audio'];
   const requirePush = process.env.LUWAS_REQUIRE_PUSH !== 'false';
   const hasGoogleServices = fs.existsSync(path.join(projectRoot, GOOGLE_SERVICES_FILE));
+  const allowCleartextTraffic = process.env.LUWAS_ALLOW_CLEARTEXT_TRAFFIC === 'true';
 
-  if (process.env.LUWAS_ALLOW_CLEARTEXT_TRAFFIC === 'true') {
+  if (allowCleartextTraffic) {
     plugins.push([
       'expo-build-properties',
       { android: { usesCleartextTraffic: true } },
@@ -38,6 +40,7 @@ export default ({ config, projectRoot }: ConfigContext): ExpoConfig => {
 
   const extra = { ...((config as ExpoConfig).extra ?? {}) };
   extra.pushConfigured = pushConfigured;
+  extra.allowCleartextTraffic = allowCleartextTraffic;
 
   return {
     ...(config as ExpoConfig),
