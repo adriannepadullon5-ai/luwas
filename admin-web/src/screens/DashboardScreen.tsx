@@ -1,12 +1,15 @@
-import type { DirectoryPerson } from '../types';
+import type { Broadcast, DirectoryPerson, SosAlert } from '../types';
 
 interface Props {
   user: DirectoryPerson;
+  alerts: SosAlert[];
+  broadcasts: Broadcast[];
   onSignOut: () => void;
 }
 
-export function DashboardScreen({ user, onSignOut }: Props) {
+export function DashboardScreen({ user, alerts, broadcasts, onSignOut }: Props) {
   const program = user.adminLevel === 'campus' ? 'All programs' : (user.adminProgram ?? 'Program');
+  const active = alerts.filter((a) => a.status === 'active').length;
   return (
     <main className="page stack" aria-labelledby="dashboard-title">
       <div className="card stack">
@@ -19,7 +22,10 @@ export function DashboardScreen({ user, onSignOut }: Props) {
           </div>
           <button className="btn" type="button" onClick={onSignOut}>Sign out</button>
         </div>
-        <p className="muted">Live alerts, map, and broadcasts will appear in the next steps.</p>
+        <p className="muted">
+          Live data connected. Active alerts: {active}. Broadcasts: {broadcasts.length}.
+        </p>
+        <p className="muted">Full dashboard, map, and broadcasts will be added in the next steps.</p>
       </div>
     </main>
   );
