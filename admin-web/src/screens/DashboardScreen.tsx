@@ -86,7 +86,7 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
-  const [showMap, setShowMap] = useState(true);
+  const [showMap, setShowMap] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [showHelp, setShowHelp] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [recentIds, setRecentIds] = useState<Set<string>>(new Set());
@@ -133,6 +133,8 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
   const selected = useMemo(() => alerts.find((a) => a.id === selectedId) ?? filtered[0] ?? null, [alerts, filtered, selectedId]);
   const selectedRef = useRef<SosAlert | null>(null);
   selectedRef.current = selected;
+  const filteredRef = useRef<SosAlert[]>([]);
+  filteredRef.current = filtered;
   const mappable = useMemo(() => filtered.filter(hasUsableLocation), [filtered]);
 
   useEffect(() => { if (!selectedId && filtered[0]) setSelectedId(filtered[0].id); }, [filtered, selectedId]);
@@ -161,7 +163,16 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement)?.isContentEditable) return;
       if (e.key === 'Escape') { setDrawerOpen(false); setShowHelp(false); return; }
+      const list = filteredRef.current;
       const cur = selectedRef.current;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (list.length === 0) return;
+        e.preventDefault();
+        const idx = cur ? list.findIndex((a) => a.id === cur.id) : -1;
+        const next = e.key === 'ArrowDown' ? Math.min(list.length - 1, idx + 1) : Math.max(0, idx <= 0 ? 0 : idx - 1);
+        setSelectedId(list[next].id);
+        return;
+      }
       if (!cur) return;
       if (e.key === 'a' || e.key === 'A') { if (cur.status === 'active') void ackRef.current(cur); }
       if (e.key === 'r' || e.key === 'R') { if (cur.status === 'acknowledged') void resRef.current(cur); }
