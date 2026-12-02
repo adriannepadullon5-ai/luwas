@@ -128,6 +128,35 @@ If the server keeps showing an old tile URL, stop Expo and clear the bundler cac
 
 `EXPO_PUBLIC_` values are visible in the app bundle, so only use a restricted client-side key, never a secret.
 
+### Campus configuration
+
+The campus facts the app needs at runtime live in `server/campus.json` (plain JSON, no code changes required to move the campus):
+
+```json
+{
+  "campus": {
+    "name": "Luwas",
+    "map": {
+      "center": { "lat": 10.297, "lng": 123.895 },
+      "zoom": 16
+    },
+    "landmarks": [
+      { "name": "Campus Main Gate", "lat": 10.2974, "lng": 123.8937 },
+      { "name": "Main Library", "lat": 10.2968, "lng": 123.8946 }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `campus.name` | Display name of the campus (used in copy and labels). |
+| `campus.map.center.lat` / `campus.map.center.lng` | Map center used as the default campus view. |
+| `campus.map.zoom` | Default map zoom for the campus view. |
+| `campus.landmarks[]` | Landmark list: `name`, `lat`, `lng`. The first entry is the fallback for nearest-landmark math. |
+
+The sync server loads this file through `server/campus.mjs` (`loadCampusConfig`, with the values above as fallback). The admin web dashboard (`admin-web/src/lib/campus.ts`) uses the same defaults for the alert map (center + zoom) and landmark labels, and the mobile app (`mobile/src/lib/campus.ts`, `mobile/src/lib/geo.ts`) uses the campus center plus the landmark list to label GPS fixes: a fix inside the campus radius resolves to the nearest landmark instead of an "Off-campus location".
+
 ### A five-minute demo script
 
 1. On the web preview, sign in as **Maria Santos** (`2023-10482`). Tap **SOS** and let the 5-second countdown finish. Cancel first to show the safety countdown, then send one for real.

@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { Copy, MapPin, Search, Radio, Megaphone, Info, AlertTriangle, Siren } from 'lucide-react';
 import { acknowledgeAlert, createBroadcast, endBroadcast, resetDemoData, resolveAlert } from '../lib/api';
 import { alertCounts, hasUsableLocation, isStaleAlert, locationSourceLabel, locationWarning, STALE_ALERT_MS, type AlertFilter } from '../lib/alerts';
+import { CAMPUS, landmarkLabel } from '../lib/campus';
 import { formatDateTime, mapsUrl } from '../lib/format';
 import { StatusBadge, TypeBadge, EmptyState, ErrorState, SkeletonRows, Drawer, Dialog } from '../components/ui';
 import type { NavTab } from '../components/AppShell';
@@ -378,12 +379,12 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                   <EmptyState icon={MapPin} title="Map tiles not configured" detail="Set VITE_MAPTILER_KEY in the admin-web build environment. Restrict the key by HTTP referrer in MapTiler." />
                 ) : (
                   <div className="map" aria-label="Alert map" style={{ height: 420 }}>
-                    <MapContainer center={[10.295, 123.896]} zoom={16} style={{ height: '100%', width: '100%' }}>
+                    <MapContainer center={[CAMPUS.center.lat, CAMPUS.center.lng]} zoom={CAMPUS.zoom} style={{ height: '100%', width: '100%' }}>
                       <TileLayer attribution='&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url={tileUrl} />
                       <FocusMap alert={selected} />
                       {mappable.map((alert) => (
                         <Marker key={alert.id} position={[alert.lat, alert.lng]} icon={markerIcon(alert.status)} eventHandlers={{ click: () => { setSelectedId(alert.id); setDrawerOpen(true); } }}>
-                          <Popup><strong>{alert.studentName}</strong><br />{alert.status} · {alert.emergencyType ?? 'other'}</Popup>
+                          <Popup><strong>{alert.studentName}</strong><br />{alert.status} · {alert.emergencyType ?? 'other'} · {alert.locationLabel || landmarkLabel(alert.lat, alert.lng)}</Popup>
                         </Marker>
                       ))}
                     </MapContainer>

@@ -1,4 +1,4 @@
-import { CAMPUS_LANDMARKS } from '../data/seed';
+import { CAMPUS_CENTER, CAMPUS_LANDMARKS, CAMPUS_RADIUS_METERS } from './campus';
 
 export function distanceMeters(
   a: { lat: number; lng: number },
@@ -16,6 +16,7 @@ export function distanceMeters(
 }
 
 export function nearestLandmark(lat: number, lng: number): string {
+  if (distanceMeters({ lat, lng }, CAMPUS_CENTER) > CAMPUS_RADIUS_METERS) return 'Off-campus location';
   let best = CAMPUS_LANDMARKS[0];
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const landmark of CAMPUS_LANDMARKS) {
@@ -25,7 +26,6 @@ export function nearestLandmark(lat: number, lng: number): string {
       best = landmark;
     }
   }
-  if (bestDistance > 450) return 'Off-campus location';
   if (bestDistance < 45) return best.name;
   return `Near ${best.name}`;
 }
