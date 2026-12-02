@@ -291,7 +291,7 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
             </div>
           </section>
 
-          <div className={showMap ? (drawerDocked ? 'live-grid docked' : 'live-grid') : ''}>
+          <div className={showMap ? (drawerDocked && selected ? 'live-grid docked' : 'live-grid') : ''}>
             <section className="card stack" aria-labelledby="queue-title" style={{ minWidth: 0 }}>
               <div className="row-between">
                 <h2 id="queue-title" className="section-title">Alert queue</h2>
