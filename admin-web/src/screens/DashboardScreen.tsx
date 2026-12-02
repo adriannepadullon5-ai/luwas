@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { acknowledgeAlert, createBroadcast, endBroadcast, resetDemoData, resolveAlert } from '../lib/api';
 import { alertCounts, emergencyTypeLabel, filterAlerts, hasUsableLocation, locationSourceLabel, locationWarning, statusLabel, type AlertFilter } from '../lib/alerts';
 import { formatDateTime, mapsUrl, timeAgo } from '../lib/format';
+import { useMonitoring } from '../hooks/useMonitoring';
 import type { Broadcast, BroadcastSeverity, BroadcastScope, DirectoryPerson, SosAlert } from '../types';
 
 type Tab = 'dashboard' | 'map' | 'broadcasts' | 'settings';
@@ -131,6 +132,7 @@ export function DashboardScreen({ user, alerts, broadcasts, onSignOut }: Props) 
   const [resetError, setResetError] = useState<string | null>(null);
 
   const isCampusAdmin = user.adminLevel === 'campus';
+  const monitoringState = useMonitoring(alerts);
   const counts = useMemo(() => alertCounts(alerts), [alerts]);
   const filtered = useMemo(() => filterAlerts(alerts, filter, query), [alerts, filter, query]);
   const selected = useMemo(() => alerts.find((a) => a.id === selectedId) ?? filtered[0] ?? null, [alerts, filtered, selectedId]);
@@ -202,11 +204,26 @@ export function DashboardScreen({ user, alerts, broadcasts, onSignOut }: Props) 
           <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>{user.name} · {isCampusAdmin ? 'Campus admin' : `Program admin (${programName(user.adminProgram)})`}</p>
         </div>
         <div className="topbar-actions">
+          {monitoringState.monitoring ? (
+            <>
+              <span className="badge badge-info" aria-label="Monitoring is on">Monitoring on</span>
+              <button className="btn btn-sm" type="button" onClick={monitoringState.toggleMute}>
+                {monitoringState.muted ? 'Unmute' : 'Mute'}
+              </button>
+              <button className="btn btn-sm" type="button" onClick={monitoringState.stopMonitoring}>Stop monitoring</button>
+            </>
+          ) : (
+            <button className="btn btn-primary btn-sm" type="button" onClick={() => void monitoringState.startMonitoring()}>
+              Start monitoring
+            </button>
+          )}
           <button className="btn" type="button" onClick={onSignOut}>Sign out</button>
         </div>
       </header>
 
       <main className="page stack">
+        <div className="sr-only" aria-live="assertive" aria-atomic="true">{monitoringState.announcement}</div>
+        {monitoringState.notifyNote ? <p className="notice" role="status">{monitoringState.notifyNote}</p> : null}
         <nav className="tab-row" aria-label="Dashboard sections">
           {(['dashboard', 'map', 'broadcasts', ...(isCampusAdmin ? ['settings'] : [])] as Tab[]).map((t) => (
             <button key={t} type="button" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
