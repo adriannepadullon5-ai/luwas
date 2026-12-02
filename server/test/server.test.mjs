@@ -925,3 +925,16 @@ test('stale SOS closes after 12 hours and broadcasts expire after 4 hours', () =
   assert.equal(isExpiredBroadcast(oldBroadcast, now), true);
   assert.equal(isExpiredBroadcast({ ...oldBroadcast, active: false }, now), false);
 });
+
+test('role rejection: students cannot perform admin-only actions', async () => {
+  const student = await login('2023-10482');
+  // Students cannot send broadcasts
+  const b = await api('POST', '/api/broadcasts', {
+    token: student,
+    body: { title: 'Nope', message: 'Nope', severity: 'info', scope: 'campus' },
+  });
+  assert.equal(b.status, 403);
+  // Students cannot reset demo data
+  const r = await api('POST', '/api/reset', { token: student });
+  assert.equal(r.status, 403);
+});
