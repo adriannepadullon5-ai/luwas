@@ -248,8 +248,10 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--bo
 th { font-size: 0.8125rem; color: var(--text-muted); font-weight: 700; background: var(--surface-raised); white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 tr.selected { background: var(--accent-soft); }
-tr.clickable { cursor: pointer; }
+tr.clickable { cursor: pointer; transition: background var(--transition); }
 tr.clickable:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.list-item.clickable { cursor: pointer; transition: background var(--transition), border-color var(--transition); }
+.list-item.clickable:hover { border-color: var(--border-strong); background: color-mix(in srgb, var(--accent) 4%, var(--surface-raised)); }
 
 /* States */
 .empty-state, .error-state {
