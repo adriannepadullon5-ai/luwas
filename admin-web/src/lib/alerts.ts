@@ -2,6 +2,15 @@ import type { AlertStatus, SosAlert } from '../types';
 
 export type AlertFilter = 'open' | 'acknowledged' | 'all';
 
+export const STALE_ALERT_MS = 12 * 60 * 60 * 1000;
+
+export function isStaleAlert(alert: SosAlert, now = Date.now()): boolean {
+  if (alert.status !== 'active') return false;
+  const created = Date.parse(alert.createdAt);
+  if (Number.isNaN(created)) return false;
+  return now - created > STALE_ALERT_MS;
+}
+
 export function alertCounts(alerts: SosAlert[], now = Date.now()) {
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);

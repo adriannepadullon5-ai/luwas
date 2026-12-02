@@ -3,7 +3,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Copy, MapPin, Search, Radio, Megaphone, Info, AlertTriangle, Siren } from 'lucide-react';
 import { acknowledgeAlert, createBroadcast, endBroadcast, resetDemoData, resolveAlert } from '../lib/api';
-import { alertCounts, hasUsableLocation, locationSourceLabel, locationWarning, type AlertFilter } from '../lib/alerts';
+import { alertCounts, hasUsableLocation, isStaleAlert, locationSourceLabel, locationWarning, STALE_ALERT_MS, type AlertFilter } from '../lib/alerts';
 import { formatDateTime, mapsUrl } from '../lib/format';
 import { StatusBadge, TypeBadge, EmptyState, ErrorState, SkeletonRows, Drawer, Dialog } from '../components/ui';
 import type { NavTab } from '../components/AppShell';
@@ -31,23 +31,24 @@ function FocusMap({ alert }: { alert: SosAlert | null }) {
   return null;
 }
 
-function waitingText(alert: SosAlert, now: number): { text: string; urgent: boolean } {
+function waitingText(alert: SosAlert, now: number): { text: string; urgent: boolean; stale: boolean } {
   if (alert.status !== 'active') {
     if (alert.acknowledgedBy && alert.updatedAt) {
       const ms = Date.parse(alert.updatedAt) - Date.parse(alert.createdAt);
       if (Number.isFinite(ms) && ms >= 0) {
         const sec = Math.round(ms / 1000);
-        if (sec < 60) return { text: `Acknowledged in ${sec} s`, urgent: false };
+        if (sec < 60) return { text: `Acknowledged in ${sec} s`, urgent: false, stale: false };
         const min = Math.round(sec / 60);
-        return { text: `Acknowledged in ${min} min`, urgent: false };
+        return { text: `Acknowledged in ${min} min`, urgent: false, stale: false };
       }
     }
-    return { text: '', urgent: false };
+    return { text: '', urgent: false, stale: false };
   }
   const ms = Math.max(0, now - Date.parse(alert.createdAt));
   const min = Math.floor(ms / 60000);
-  if (min < 1) return { text: 'Waiting < 1 min', urgent: false };
-  return { text: `Waiting ${min} min`, urgent: min >= 2 };
+  const stale = ms > STALE_ALERT_MS;
+  if (min < 1) return { text: 'Waiting < 1 min', urgent: false, stale };
+  return { text: stale ? `Old alert · Waiting ${min} min` : `Waiting ${min} min`, urgent: min >= 2 || stale, stale };
 }
 
 function sortAlerts(alerts: SosAlert[]): SosAlert[] {
@@ -329,10 +330,15 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                           <div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || 'Unknown location'}</div>
                           <div className="muted" style={{ fontSize: '0.8125rem' }}>{locationSourceLabel(alert.locationSource)}</div>
                           {w.text ? <div style={{ fontSize: '0.875rem', fontWeight: w.urgent ? 700 : 400, color: w.urgent ? 'var(--danger)' : undefined }}>{w.text}</div> : null}
+                          {isStaleAlert(alert, now) ? <span className="badge badge-danger">Old alert</span> : null}
                         </div>
                         <div className="queue-card-action">
                           {alert.status === 'active' ? (
-                            <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onAcknowledge(alert)}>Acknowledge</button>
+                            isStaleAlert(alert, now) ? (
+                              <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onResolve(alert)}>Resolve</button>
+                            ) : (
+                              <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onAcknowledge(alert)}>Acknowledge</button>
+                            )
                           ) : alert.status === 'acknowledged' ? (
                             <button type="button" className="btn btn-primary btn-sm" disabled={busyId === alert.id} onClick={() => void onResolve(alert)}>Resolve</button>
                           ) : null}
@@ -401,6 +407,12 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
               <div className="muted" style={{ fontSize: '0.9375rem' }}>{selected.studentIdNumber} · {programName(selected.programCode)}</div>
               <div className="row"><TypeBadge type={selected.emergencyType} /></div>
             </div>
+            <div className="stack-sm">
+              <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
+              <div>{selected.locationLabel || 'Unknown location'}</div>
+              <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
+              {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
+            </div>
             <div className="card card-raised stack-sm">
               <div className="row-between">
                 <div>
@@ -409,15 +421,15 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                 </div>
                 {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
               </div>
-              <div><div className="field-label">Disability note</div><div>{selected.studentDisability || 'None listed'}</div></div>
+              {!selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
             </div>
-            <div className="stack-sm">
-              <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
-              <div>{selected.locationLabel || 'Unknown location'}</div>
-              <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
-              {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
-              {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
-            </div>
+            {selected.studentDisability ? (
+              <div className="stack-sm">
+                <div className="field-label">Disability note</div>
+                <div>{selected.studentDisability}</div>
+              </div>
+            ) : null}
+            {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
             <div className="stack-sm">
               <div className="field-label">Status timeline</div>
               <ul className="list">
@@ -558,6 +570,12 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                 <div className="muted" style={{ fontSize: '0.9375rem' }}>{selected.studentIdNumber} · {programName(selected.programCode)}</div>
                 <div className="row"><TypeBadge type={selected.emergencyType} /></div>
               </div>
+              <div className="stack-sm">
+                <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
+                <div>{selected.locationLabel || 'Unknown location'}</div>
+                <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
+                {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
+              </div>
               <div className="card card-raised stack-sm">
                 <div className="row-between">
                   <div>
@@ -566,15 +584,15 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                   </div>
                   {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
                 </div>
-                <div><div className="field-label">Disability note</div><div>{selected.studentDisability || 'None listed'}</div></div>
+                {!selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
               </div>
-              <div className="stack-sm">
-                <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
-                <div>{selected.locationLabel || 'Unknown location'}</div>
-                <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
-                {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
-                {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
-              </div>
+              {selected.studentDisability ? (
+                <div className="stack-sm">
+                  <div className="field-label">Disability note</div>
+                  <div>{selected.studentDisability}</div>
+                </div>
+              ) : null}
+              {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
               <div className="stack-sm">
                 <div className="field-label">Status timeline</div>
                 <ul className="list">
