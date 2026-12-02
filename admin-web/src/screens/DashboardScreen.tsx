@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { Copy, MapPin, Search, Radio, Megaphone } from 'lucide-react';
+import { Copy, MapPin, Search, Radio, Megaphone, Info, AlertTriangle, Siren } from 'lucide-react';
 import { acknowledgeAlert, createBroadcast, endBroadcast, resetDemoData, resolveAlert } from '../lib/api';
 import { alertCounts, hasUsableLocation, locationSourceLabel, locationWarning, type AlertFilter } from '../lib/alerts';
 import { formatDateTime, mapsUrl } from '../lib/format';
@@ -103,6 +103,7 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
   const [bError, setBError] = useState<string | null>(null);
   const [bConfirmOpen, setBConfirmOpen] = useState(false);
   const [bSuccess, setBSuccess] = useState<string | null>(null);
+  const [selectedBroadcast, setSelectedBroadcast] = useState<Broadcast | null>(null);
 
   // Settings
   const [resetConfirm, setResetConfirm] = useState('');
@@ -406,10 +407,16 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
                 </div>
                 <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
                   <legend className="field-label" style={{ marginBottom: 8 }}>Severity</legend>
-                  <div className="row">
-                    {([['info','Info'],['warning','Advisory'],['emergency','Emergency']] as [BroadcastSeverity,string][]).map(([v,l]) => (
-                      <label key={v} className="pill" style={{ cursor: 'pointer' }}>
-                        <input type="radio" name="severity" value={v} checked={bSeverity===v} onChange={() => setBSeverity(v)} /> {l}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+                    {([
+                      ['info','Info', Info, 'General information'],
+                      ['warning','Advisory', AlertTriangle, 'Important notice'],
+                      ['emergency','Emergency', Siren, 'Immediate action'],
+                    ] as [BroadcastSeverity, string, typeof Info, string][]).map(([v,l,Icon,desc]) => (
+                      <label key={v} className="card" style={{ cursor: 'pointer', padding: 12, borderColor: bSeverity===v ? 'var(--accent)' : 'var(--border)', background: bSeverity===v ? 'var(--accent-soft)' : 'var(--surface)' }}>
+                        <input type="radio" name="severity" value={v} checked={bSeverity===v} onChange={() => setBSeverity(v)} style={{ position: 'absolute', opacity: 0 }} />
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700 }}><Icon size={18} aria-hidden="true" />{l}</div>
+                        <div className="muted" style={{ fontSize: '0.8125rem', marginTop: 4 }}>{desc}</div>
                       </label>
                     ))}
                   </div>
@@ -454,14 +461,14 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
             <h2 id="history-title" className="section-title">Broadcast history</h2>
             {broadcasts.length === 0 ? <EmptyState icon={Megaphone} title="No broadcasts yet" detail="Broadcasts you send will appear here." /> : (
               <ul className="list">
-                {broadcasts.map((b) => (
-                  <li key={b.id} className="list-item">
+                {[...broadcasts].sort((a,b)=> (a.active===b.active?0:a.active?-1:1) || Date.parse(b.createdAt)-Date.parse(a.createdAt)).map((b) => (
+                  <li key={b.id} className="list-item clickable" tabIndex={0} onClick={() => setSelectedBroadcast(b)} onKeyDown={(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelectedBroadcast(b);}}}>
                     <div className="row-between">
                       <div>
                         <strong>{b.title}</strong> <span className={`badge ${b.severity === 'emergency' ? 'badge-danger' : b.severity === 'warning' ? 'badge-warning' : 'badge-info'}`}>{b.severity === 'warning' ? 'Advisory' : b.severity}</span>
                         <div className="muted" style={{ fontSize: '0.8125rem' }}>{b.scope === 'campus' ? 'Campus' : programName(b.programCode)} · {formatDateTime(b.createdAt)} · {b.active ? 'Active' : 'Ended'}</div>
                       </div>
-                      {b.active ? <button type="button" className="btn btn-sm" onClick={() => void onEndBroadcast(b.id)}>End broadcast</button> : null}
+                      {b.active ? <button type="button" className="btn btn-sm" onClick={(e) => { e.stopPropagation(); void onEndBroadcast(b.id); }}>End broadcast</button> : null}
                     </div>
                     <p style={{ margin: '8px 0 0' }}>{b.message}</p>
                   </li>
@@ -528,6 +535,21 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
               </ul>
             </div>
           </>
+        ) : null}
+      </Drawer>
+
+      <Drawer open={!!selectedBroadcast} title="Broadcast details" onClose={() => setSelectedBroadcast(null)} footer={selectedBroadcast?.active ? <button type="button" className="btn btn-danger" onClick={() => { if (selectedBroadcast) { void onEndBroadcast(selectedBroadcast.id); setSelectedBroadcast(null); } }}>End broadcast</button> : undefined}>
+        {selectedBroadcast ? (
+          <div className="stack">
+            <div className="row-between"><strong style={{ fontSize: '1.125rem' }}>{selectedBroadcast.title}</strong><span className={`badge ${selectedBroadcast.severity === 'emergency' ? 'badge-danger' : selectedBroadcast.severity === 'warning' ? 'badge-warning' : 'badge-info'}`}>{selectedBroadcast.severity === 'warning' ? 'Advisory' : selectedBroadcast.severity}</span></div>
+            <p style={{ margin: 0 }}>{selectedBroadcast.message}</p>
+            <dl className="detail" style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '8px 12px' }}>
+              <dt style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Audience</dt><dd style={{ margin: 0 }}>{selectedBroadcast.scope === 'campus' ? 'All campus' : programName(selectedBroadcast.programCode)}</dd>
+              <dt style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Sent by</dt><dd style={{ margin: 0 }}>{selectedBroadcast.createdByName}</dd>
+              <dt style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Created</dt><dd style={{ margin: 0 }}>{formatDateTime(selectedBroadcast.createdAt)}</dd>
+              <dt style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Status</dt><dd style={{ margin: 0 }}>{selectedBroadcast.active ? 'Active' : `Ended ${formatDateTime(selectedBroadcast.endedAt)}`}</dd>
+            </dl>
+          </div>
         ) : null}
       </Drawer>
 
