@@ -25,6 +25,8 @@ export interface SosAlert {
   studentName: string;
   studentDisability?: string;
   studentContact?: string;
+  caregiverName?: string;
+  caregiverPhone?: string;
   programCode: string;
   kind: AlertKind;
   emergencyType?: EmergencyType;

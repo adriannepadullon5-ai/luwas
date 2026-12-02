@@ -418,11 +418,12 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
               <div className="row-between">
                 <div>
                   <div className="field-label">Trusted contact</div>
-                  {selected.studentContact ? <a href={`tel:${selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.studentContact}</a> : <span className="muted">No contact listed</span>}
+                  {selected.caregiverName ? <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.caregiverName}</div> : null}
+                  {selected.caregiverPhone ?? selected.studentContact ? <a href={`tel:${selected.caregiverPhone ?? selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.caregiverPhone ?? selected.studentContact}</a> : <span className="muted">No contact listed</span>}
                 </div>
-                {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
+                {selected.caregiverPhone ?? selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.caregiverPhone ?? selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
               </div>
-              {!selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
+              {!selected.caregiverPhone && !selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
             </div>
             {selected.studentDisability ? (
               <div className="stack-sm">
@@ -581,11 +582,12 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                 <div className="row-between">
                   <div>
                     <div className="field-label">Trusted contact</div>
-                    {selected.studentContact ? <a href={`tel:${selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.studentContact}</a> : <span className="muted">No contact listed</span>}
+                    {selected.caregiverName ? <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.caregiverName}</div> : null}
+                    {selected.caregiverPhone ?? selected.studentContact ? <a href={`tel:${selected.caregiverPhone ?? selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.caregiverPhone ?? selected.studentContact}</a> : <span className="muted">No contact listed</span>}
                   </div>
-                  {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
+                  {selected.caregiverPhone ?? selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.caregiverPhone ?? selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
                 </div>
-                {!selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
+                {!selected.caregiverPhone && !selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
               </div>
               {selected.studentDisability ? (
                 <div className="stack-sm">
