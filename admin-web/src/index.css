@@ -378,3 +378,9 @@ tr.clickable:hover { background: color-mix(in srgb, var(--accent) 6%, transparen
 .banner-online { background: var(--success-soft); color: var(--success); }
 .banner-reconnecting { background: var(--warning-soft); color: var(--warning); }
 .banner-offline { background: var(--danger-soft); color: var(--danger); }
+
+/* Live response */
+.live-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 1200px) { .live-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1023px) { .live-grid { grid-template-columns: 1fr; } }
+@keyframes highlightRow { 0% { background: color-mix(in srgb, var(--danger) 18%, transparent); } 100% { background: transparent; } }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ConnectionBanner } from './components/ConnectionBanner';
+import { AppShell, type NavTab } from './components/AppShell';
 import { useLiveSync } from './hooks/useLiveSync';
+import { useMonitoring } from './hooks/useMonitoring';
 import { setAuthToken, setUnauthorizedHandler } from './lib/api';
 import { clearSession, loadSession } from './lib/session';
 import { DashboardScreen } from './screens/DashboardScreen';
@@ -11,13 +12,16 @@ export function App() {
   const [user, setUser] = useState<DirectoryPerson | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const { alerts, broadcasts, connection, clear } = useLiveSync(!!user);
+  const [tab, setTab] = useState<NavTab>('live');
+  const { alerts, broadcasts, connection, lastUpdatedAt, clear } = useLiveSync(!!user);
+  const monitoring = useMonitoring(alerts);
 
   const signOut = useCallback((message?: string) => {
     clearSession();
     setAuthToken(null);
     clear();
     setUser(null);
+    setTab('live');
     setNotice(message ?? null);
   }, [clear]);
 
@@ -44,14 +48,29 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <ConnectionBanner status={connection} />
+    <AppShell
+      user={user}
+      connection={connection}
+      lastUpdatedAt={lastUpdatedAt}
+      monitoring={monitoring.monitoring}
+      muted={monitoring.muted}
+      onStartMonitoring={() => void monitoring.startMonitoring()}
+      onStopMonitoring={monitoring.stopMonitoring}
+      onToggleMute={monitoring.toggleMute}
+      onSignOut={() => signOut()}
+      tab={tab}
+      onTabChange={setTab}
+    >
       <DashboardScreen
         user={user}
         alerts={alerts}
         broadcasts={broadcasts}
-        onSignOut={() => signOut()}
+        connection={connection}
+        lastUpdatedAt={lastUpdatedAt}
+        tab={tab}
+        announcement={monitoring.announcement}
+        notifyNote={monitoring.notifyNote}
       />
-    </div>
+    </AppShell>
   );
 }

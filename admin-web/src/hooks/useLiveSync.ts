@@ -7,6 +7,7 @@ interface LiveSyncResult {
   alerts: SosAlert[];
   broadcasts: Broadcast[];
   connection: ConnectionStatus;
+  lastUpdatedAt: number | null;
   refresh: () => Promise<void>;
   clear: () => void;
 }
@@ -15,6 +16,7 @@ export function useLiveSync(enabled: boolean): LiveSyncResult {
   const [alerts, setAlerts] = useState<SosAlert[]>([]);
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [connection, setConnection] = useState<ConnectionStatus>('offline');
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<number | null>(null);
   const disposedRef = useRef(false);
@@ -22,11 +24,13 @@ export function useLiveSync(enabled: boolean): LiveSyncResult {
   const clear = useCallback(() => {
     setAlerts([]);
     setBroadcasts([]);
+    setLastUpdatedAt(null);
   }, []);
 
   const applyState = useCallback((state: SyncState) => {
     setAlerts(Array.isArray(state.alerts) ? state.alerts : []);
     setBroadcasts(Array.isArray(state.broadcasts) ? state.broadcasts : []);
+    setLastUpdatedAt(Date.now());
   }, []);
 
   const refresh = useCallback(async () => {
@@ -135,5 +139,5 @@ export function useLiveSync(enabled: boolean): LiveSyncResult {
     };
   }, [enabled, applyState]);
 
-  return { alerts, broadcasts, connection, refresh, clear };
+  return { alerts, broadcasts, connection, lastUpdatedAt, refresh, clear };
 }
