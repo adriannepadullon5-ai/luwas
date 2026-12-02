@@ -13,7 +13,7 @@ This repository is the capstone prototype: an Expo/React Native app in [`mobile/
 | Silent SOS when shaken | `useShakeSos` watches the accelerometer. Three sharp shakes within a second send a silent SOS **immediately** (no countdown, so it works from a pocket); a phone-vibration pattern and a toast confirm it, and the student can cancel from the home screen afterwards. It only works while the app is open. The on-screen SOS button has the 5-second cancel countdown. Silent mode uses haptics only, with no siren or sound. |
 | Voice SOS | With the setting on, `useVoiceSos` listens for `help`, `help me`, `sos`, `emergency`, `tulong`, `saklolo` or `tabang` (English and Filipino, `en-PH`/`fil-PH`). Saying the **same phrase twice within 5 seconds** calls the same handler as shake-to-SOS, so cooldown, vibration and toast are identical. It only listens while Luwas is open and turns off if microphone permission is denied. Web/unsupported devices show it as unavailable. |
 | Location finder for the SOS | Every alert captures a GPS/approximate snapshot and a human-readable label. Students see their own location; admins see the alert pin on a campus map and can open it in their maps app. |
-| Push notifications | After a signed-in session on a real device, the app registers an Expo push token with the server. SOS alerts push to the student's program admin and the campus director; broadcasts push to everyone allowed to see them. SOS alerts and emergency broadcasts use the high-priority Android `emergency` channel. Tapping a push opens the alert detail for admins or **My alerts** for students. Notification text never includes the student's location or disability. |
+| Push notifications | After a signed-in student session on a real device, the app registers an Expo push token with the server. SOS alerts and broadcasts push to student devices allowed to see them. SOS alerts and emergency broadcasts use the high-priority Android `emergency` channel. Tapping a push opens **My alerts** for students. Notification text never includes the student's location or disability. Administrators monitor alerts on the web dashboard. |
 | Different admin per program | Program admins (`BSIT`, `BSN`, `BSBA`, …) only see and respond to alerts from their own program. A campus director sees all programs. |
 | Simple UI for PWD users | One dominant SOS control, large touch targets, short flows, high contrast, plain language, screen-reader labels, and layouts that respect the system text size. |
 | Campus-wide emergency | A campus director can send an emergency. Every signed-in device shows a full-screen alert and vibrates repeatedly until the user acknowledges it. |
@@ -47,8 +47,11 @@ From the repository root you can also use:
 npm start          # same as cd mobile && npm start
 npm run web
 npm run server
+npm run server:demo # builds admin web + starts server with demo OTP (123456)
+npm run admin:dev  # admin web dev server (Vite)
+npm run admin:build
 npm run check      # TypeScript + ESLint + all tests
-npm test           # server integration tests + mobile unit tests
+npm test           # server integration tests + mobile unit tests + admin web tests
 ```
 
 ### Demo accounts
@@ -58,6 +61,8 @@ Spaces and dashes in an ID are ignored, so `202310482` also works. How sign-in w
 - **Server running:** enter the ID, then the 6-digit login code. The server prints the code in its console (a stand-in for an SMS), or uses `123456` when started with `npm run server:demo`.
 - **No server (development or demo builds only):** the app signs in locally against the bundled mock directory, with no code.
 
+Student accounts (mobile app):
+
 | ID number | Name | Role |
 | --- | --- | --- |
 | `2023-10482` | Maria Santos | Student · BSIT · low vision |
@@ -66,12 +71,31 @@ Spaces and dashes in an ID are ignored, so `202310482` also works. How sign-in w
 | `2022-18831` | Jomar Dela Cruz | Student · BSBA |
 | `2024-01120` | Paolo Reyes | Student · BSED |
 | `2023-07741` | Grace Lim | Student · BSCE |
+
+Administrator accounts (web dashboard):
+
+| ID number | Name | Role |
+| --- | --- | --- |
 | `ADM-BSIT` | Rico Fernandez | BSIT program admin |
 | `ADM-BSN` | Lorna Aquino | BSN program admin |
 | `ADM-BSBA` | Dennis Tan | BSBA program admin |
 | `CAMPUS-0001` | Engr. Liza Ramos | Campus emergency director |
 
-In development and demo builds, the login screen also has one-tap demo buttons for a student, a program admin, and the campus director. They are hidden in production builds (see [Security model](#security-model)).
+In development and demo builds, the mobile login screen also has one-tap demo buttons for student accounts. They are hidden in production builds (see [Security model](#security-model)).
+
+### Admin web dashboard
+
+Administrators use the web dashboard, not the mobile app. The dashboard is served by the sync server at `/admin` (same origin as the API).
+
+1. Build the dashboard: `npm run admin:build`
+2. Start the server: `npm run server:demo` (this builds and serves the dashboard)
+3. Open the dashboard:
+   - On the server laptop: `http://localhost:8787/admin`
+   - From another computer on the same LAN: `http://<laptop-ip>:8787/admin`
+
+Sign in with an administrator school ID and the 6-digit one-time code (demo code: `123456` when using `server:demo`). Student accounts are not allowed on the dashboard.
+
+For MapTiler tiles in the admin map, set `VITE_MAPTILER_KEY` when building `admin-web`. Restrict the key by HTTP referrer in the MapTiler dashboard.
 
 ### Map tiles
 
@@ -107,10 +131,10 @@ If the server keeps showing an old tile URL, stop Expo and clear the bundler cac
 ### A five-minute demo script
 
 1. On the web preview, sign in as **Maria Santos** (`2023-10482`). Tap **SOS** and let the 5-second countdown finish. Cancel first to show the safety countdown, then send one for real.
-2. Sign out and sign in as **Rico Fernandez** (`ADM-BSIT`). Maria's alert is in the queue with her location. Acknowledge it, then open the map.
+2. Open the admin web dashboard (`http://localhost:8787/admin`) and sign in as **Rico Fernandez** (`ADM-BSIT`). Maria's alert is in the queue with her location. Acknowledge it, then open the map.
 3. Sign out and sign in as **Lorna Aquino** (`ADM-BSN`). Maria's BSIT alert is hidden, proving program-level scoping.
 4. On a physical phone signed in as a student, enable **Silent SOS**, shake the phone three times, and watch the silent alert arrive.
-5. As **Engr. Liza Ramos** (`CAMPUS-0001`), send a campus-wide emergency. Sign back in as a student: the full-screen alert appears and the phone vibrates in a loop until **I understand — acknowledge** is tapped.
+5. As **Engr. Liza Ramos** (`CAMPUS-0001`) on the web dashboard, send a campus-wide emergency. On the student phone: the full-screen alert appears and the phone vibrates in a loop until **I understand — acknowledge** is tapped.
 6. To show multiple phones at once, start the sync server and connect each device to the same Wi-Fi. See below.
 
 ---

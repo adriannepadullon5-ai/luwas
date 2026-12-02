@@ -6,5 +6,6 @@ export default function IndexRoute() {
   const { user } = useApp();
 
   if (!user) return <Redirect href="/login" />;
-  return <Redirect href={user.role === 'student' ? '/home' : '/dashboard'} />;
+  if (user.role === 'admin') return <Redirect href="/login" />;
+  return <Redirect href="/home" />;
 }

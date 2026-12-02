@@ -25,18 +25,10 @@ const studentTabs: TabItem[] = [
   { key: 'profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person' },
 ];
 
-const adminTabs: TabItem[] = [
-  { key: 'dashboard', label: 'Dashboard', icon: 'grid-outline', activeIcon: 'grid' },
-  { key: 'map', label: 'Map', icon: 'map-outline', activeIcon: 'map' },
-  { key: 'broadcast', label: 'Broadcast', icon: 'megaphone-outline', activeIcon: 'megaphone' },
-  { key: 'admin-profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person' },
-];
-
 /**
- * Shared application frame for signed-in users. Renders the active child route,
- * the role's tab bar, the emergency review strip, and the campus-wide alert.
+ * Shared application frame for signed-in student users.
  */
-export function RoleShell({ role }: { role: 'student' | 'admin' }) {
+export function RoleShell() {
   const theme = useTheme();
   const { colors } = theme;
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -45,11 +37,10 @@ export function RoleShell({ role }: { role: 'student' | 'admin' }) {
   const router = useRouter();
   const [reviewEmergencyId, setReviewEmergencyId] = useState<string | null>(null);
 
-  const tabs = role === 'student' ? studentTabs : adminTabs;
+  const tabs = studentTabs;
   const current = pathname.split('/').filter(Boolean).pop();
-  const profileTab = role === 'student' ? 'profile' : 'admin-profile';
   const active = pathname.startsWith('/settings')
-    ? profileTab
+    ? 'profile'
     : tabs.some((tab) => tab.key === current)
       ? (current as string)
       : tabs[0].key;

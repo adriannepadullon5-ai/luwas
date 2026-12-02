@@ -117,8 +117,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               broadcasts: buildDemoBroadcasts(),
             });
 
+      const restoredUser = session?.user ?? null;
+      if (restoredUser?.role === 'admin') {
+        setAuthToken(null);
+        await storage.saveSession(null);
+        setUser(null);
+        setPrefs({ ...nextPrefs, liveSync: false });
+        setAlerts(buildDemoAlerts());
+        setBroadcasts(buildDemoBroadcasts());
+        setConnection('demo');
+        hydrated.current = true;
+        setReady(true);
+        return;
+      }
+
       setAuthToken(session?.token ?? null);
-      setUser(session?.user ?? null);
+      setUser(restoredUser);
       setPrefs(nextPrefs);
       setAlerts(nextState.alerts);
       setBroadcasts(nextState.broadcasts);
@@ -184,6 +198,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             error: 'ID number not found in the demo directory. Check the number and try again.',
           };
         }
+        if (demoUser.role === 'admin') {
+          setAuthToken(null);
+          storage.saveSession(null);
+          const dashboardUrl = `${normalizeServerUrl(serverUrl || defaultServerUrl())}/admin`;
+          return {
+            ok: false,
+            mode: 'error',
+            detail: `Administrators use the web dashboard: ${dashboardUrl}`,
+            error: `Administrators use the web dashboard: ${dashboardUrl}`,
+          };
+        }
         setAuthToken(null);
         setUser(demoUser);
         storage.saveSession({ user: demoUser, token: null });
@@ -205,6 +230,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const serverUrl = normalizeServerUrl(serverUrlOverride ?? (prefs.serverUrl || defaultServerUrl()));
       try {
         const result = await verifyLoginCode(serverUrl, idNumber, code.trim());
+        if (result.user.role === 'admin') {
+          setAuthToken(null);
+          storage.saveSession(null);
+          const dashboardUrl = `${normalizeServerUrl(serverUrl)}/admin`;
+          return {
+            ok: false,
+            error: `Administrators use the web dashboard: ${dashboardUrl}`,
+          };
+        }
         const nextUser = buildAppUser(result.user);
         setAuthToken(result.token);
         autoConnectTried.current = false;
@@ -318,6 +352,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready || !user || !prefs.liveSync) return;
+    if (user.role !== 'student') return;
     const token = getAuthToken();
     if (!token) return;
     const url = normalizeServerUrl(prefs.serverUrl || defaultServerUrl());

@@ -8,7 +8,7 @@ export default function StudentLayout() {
 
   if (!ready) return null;
   if (!user) return <Redirect href="/login" />;
-  if (user.role !== 'student') return <Redirect href="/dashboard" />;
+  if (user.role !== 'student') return <Redirect href="/login" />;
 
-  return <RoleShell role="student" />;
+  return <RoleShell />;
 }

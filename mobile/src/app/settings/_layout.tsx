@@ -8,6 +8,7 @@ export default function SettingsLayout() {
 
   if (!ready) return null;
   if (!user) return <Redirect href="/login" />;
+  if (user.role !== 'student') return <Redirect href="/login" />;
 
-  return <RoleShell role={user.role} />;
+  return <RoleShell />;
 }

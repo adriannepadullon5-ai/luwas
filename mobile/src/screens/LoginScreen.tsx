@@ -33,22 +33,6 @@ const createDemoAccounts = ({ colors }: Theme) =>
     initials: 'MS',
     color: colors.blueText,
   },
-  {
-    id: 'ADM-BSIT',
-    name: 'Rico Fernandez',
-    detail: 'Program admin · BSIT',
-    role: 'admin' as const,
-    initials: 'RF',
-    color: colors.brandText,
-  },
-  {
-    id: 'CAMPUS-0001',
-    name: 'Engr. Liza Ramos',
-    detail: 'Campus emergency director',
-    role: 'admin' as const,
-    initials: 'LR',
-    color: colors.redDeep,
-  },
 ];
 
 export function LoginScreen() {
