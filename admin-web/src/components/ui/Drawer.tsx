@@ -21,7 +21,7 @@ export function Drawer({
   return (
     <>
       {!docked ? <div className="drawer-overlay" onClick={onClose} aria-hidden="true" /> : null}
-      <aside className={`drawer ${docked ? 'docked' : ''}`} style={docked ? { maxHeight: `${dockedMaxHeight}px` } : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
+      <aside className={`drawer ${docked ? 'docked' : ''}`} style={docked ? { maxHeight: `${dockedMaxHeight}px`, gridColumn: '3', gridRow: '1' } : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
         <div className="drawer-header">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Close details">
