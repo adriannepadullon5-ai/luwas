@@ -338,14 +338,14 @@ label.card:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 
 }
 .segmented button:last-child { border-right: 0; }
 .segmented button[aria-pressed="true"], .segmented button.active {
-  background: var(--accent-soft); color: var(--accent-text);
+  background: var(--accent); color: #fff; border: 1px solid var(--accent); font-weight: 700;
 }
 .pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
   font-size: 0.875rem; font-weight: 600; min-height: 36px;
 }
-.pill[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+.pill[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
 .pill-count { font-weight: 700; }
 
 /* Login */
