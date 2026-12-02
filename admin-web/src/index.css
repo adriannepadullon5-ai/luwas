@@ -386,8 +386,8 @@ label.card:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 
 .detail dd { margin: 0; font-size: 0.9375rem; }
 @media (max-width: 640px) { .detail dl { grid-template-columns: 1fr; } }
 .map {
-  position: relative; isolation: isolate; z-index: 0;
-  height: 360px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border);
+  position: relative; isolation: isolate; z-index: 0; min-height: 420px;
+  border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border);
 }
 .pill-list { display: flex; gap: 8px; flex-wrap: wrap; }
 .tab-row { display: flex; gap: 8px; flex-wrap: wrap; }

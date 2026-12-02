@@ -27,8 +27,14 @@ function markerIcon(status: SosAlert['status']) {
 function FocusMap({ alert }: { alert: SosAlert | null }) {
   const map = useMap();
   useEffect(() => {
+    map.invalidateSize();
     if (alert && hasUsableLocation(alert)) map.setView([alert.lat, alert.lng], Math.max(map.getZoom(), 17), { animate: true });
   }, [alert, map]);
+  useEffect(() => {
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [map]);
   return null;
 }
 
@@ -378,7 +384,7 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                 {!tileUrl ? (
                   <EmptyState icon={MapPin} title="Map tiles not configured" detail="Set VITE_MAPTILER_KEY in the admin-web build environment. Restrict the key by HTTP referrer in MapTiler." />
                 ) : (
-                  <div className="map" aria-label="Alert map" style={{ height: 420 }}>
+                  <div className="map" aria-label="Alert map" style={{ height: 'calc(100vh - 180px)', minHeight: 420 }}>
                     <MapContainer center={[CAMPUS.center.lat, CAMPUS.center.lng]} zoom={CAMPUS.zoom} style={{ height: '100%', width: '100%' }}>
                       <TileLayer attribution='&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url={tileUrl} />
                       <FocusMap alert={selected} />
