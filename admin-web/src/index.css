@@ -121,11 +121,11 @@ a { color: var(--primary); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 th, td { text-align: left; padding: 0.65rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-size: 0.8125rem; color: var(--muted); font-weight: 700; }
+th { font-size: 0.875rem; color: var(--muted); font-weight: 700; }
 tr.selected { background: color-mix(in srgb, var(--primary) 10%, transparent); }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover { background: color-mix(in srgb, var(--primary) 6%, transparent); }
-.badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.875rem; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
 .badge-active { color: var(--danger); background: var(--danger-soft); }
 .badge-acknowledged { color: var(--warning); background: var(--warning-soft); }
 .badge-resolved { color: var(--success); background: var(--success-soft); }

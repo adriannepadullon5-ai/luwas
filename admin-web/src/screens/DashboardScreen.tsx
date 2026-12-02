@@ -274,7 +274,14 @@ export function DashboardScreen({ user, alerts, broadcasts, onSignOut }: Props) 
                       {filtered.length === 0 ? (
                         <tr><td colSpan={8} className="muted">No alerts match this view.</td></tr>
                       ) : filtered.map((alert) => (
-                        <tr key={alert.id} className={`clickable ${selected?.id === alert.id ? 'selected' : ''}`} onClick={() => setSelectedId(alert.id)}>
+                        <tr
+                          key={alert.id}
+                          className={`clickable ${selected?.id === alert.id ? 'selected' : ''}`}
+                          tabIndex={0}
+                          aria-selected={selected?.id === alert.id}
+                          onClick={() => setSelectedId(alert.id)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedId(alert.id); } }}
+                        >
                           <td>{alert.studentName}</td>
                           <td className="mono">{alert.studentIdNumber}</td>
                           <td>{programName(alert.programCode)}</td>
