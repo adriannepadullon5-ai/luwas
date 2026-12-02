@@ -425,12 +425,10 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
               </div>
               {!selected.caregiverPhone && !selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
             </div>
-            {selected.studentDisability ? (
-              <div className="stack-sm">
-                <div className="field-label">Disability note</div>
-                <div>{selected.studentDisability}</div>
-              </div>
-            ) : null}
+            <div className="stack-sm">
+              <div className="field-label">Disability note</div>
+              <div>{selected.studentDisability || 'None listed'}</div>
+            </div>
             {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
             <div className="stack-sm">
               <div className="field-label">Status timeline</div>
@@ -589,12 +587,10 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                 </div>
                 {!selected.caregiverPhone && !selected.studentContact ? <p className="muted" style={{ margin: 0, fontSize: '0.875rem' }}>Add a trusted contact number so responders can reach them.</p> : null}
               </div>
-              {selected.studentDisability ? (
-                <div className="stack-sm">
-                  <div className="field-label">Disability note</div>
-                  <div>{selected.studentDisability}</div>
-                </div>
-              ) : null}
+              <div className="stack-sm">
+                <div className="field-label">Disability note</div>
+                <div>{selected.studentDisability || 'None listed'}</div>
+              </div>
               {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
               <div className="stack-sm">
                 <div className="field-label">Status timeline</div>

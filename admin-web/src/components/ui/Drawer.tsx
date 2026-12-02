@@ -6,6 +6,7 @@ export function Drawer({
 }: { open: boolean; title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; docked?: boolean }) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const dockedMaxHeight = typeof window !== 'undefined' ? Math.max(240, Math.round((window.visualViewport?.height ?? window.innerHeight) - 180)) : 540;
 
   useEffect(() => {
     if (!open) return;
@@ -20,7 +21,7 @@ export function Drawer({
   return (
     <>
       {!docked ? <div className="drawer-overlay" onClick={onClose} aria-hidden="true" /> : null}
-      <aside className={`drawer ${docked ? 'docked' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
+      <aside className={`drawer ${docked ? 'docked' : ''}`} style={docked ? { maxHeight: `${dockedMaxHeight}px` } : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
         <div className="drawer-header">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Close details">

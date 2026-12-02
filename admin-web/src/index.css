@@ -413,12 +413,12 @@ label.card:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 
 .queue-card-name { font-size: 0.9375rem; }
 .queue-card-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .live-grid { display: grid; grid-template-columns: minmax(380px, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: start; }
-.live-grid.docked { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 5fr); }
+.live-grid.docked { grid-template-columns: minmax(380px, 2fr) minmax(0, 3fr) minmax(0, 5fr); }
 @media (max-width: 1200px) { .live-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1023px) { .live-grid { grid-template-columns: 1fr; } }
 .drawer.docked {
   position: static; top: auto; right: auto; bottom: auto; left: auto;
-  width: auto; height: auto; max-height: calc(100vh - 180px);
+  width: auto; height: auto; max-height: calc(100dvh - 180px);
   border-left: 0; border-bottom: 1px solid var(--border);
 }
 @keyframes highlightRow { 0% { background: color-mix(in srgb, var(--danger) 18%, transparent); } 100% { background: transparent; } }
