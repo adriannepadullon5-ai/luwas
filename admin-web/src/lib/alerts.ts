@@ -62,19 +62,22 @@ export function emergencyTypeLabel(type: SosAlert['emergencyType']): string {
 }
 
 export function locationSourceLabel(source: SosAlert['locationSource']): string {
-  if (source === 'gps') return 'GPS';
-  if (source === 'last-known') return 'Last known';
-  if (source === 'manual') return 'Landmark';
+  const s = source ?? 'gps';
+  if (s === 'gps') return 'GPS';
+  if (s === 'last-known') return 'Last known';
+  if (s === 'manual') return 'Chosen by the student';
   return 'Unavailable';
 }
 
 export function locationWarning(source: SosAlert['locationSource']): string | null {
-  if (source === 'last-known') return 'This is the last known location. The student may have moved.';
-  if (source === 'manual') return 'This is a landmark reported by the student, not a GPS fix.';
-  if (source === 'unavailable' || !source) return 'No usable location is available for this alert.';
+  const s = source ?? 'gps';
+  if (s === 'last-known') return 'This is the last known location. The student may have moved.';
+  if (s === 'manual') return 'The exact spot is unconfirmed.';
+  if (s === 'unavailable') return 'No location. Call the student before sending anyone.';
   return null;
 }
 
 export function hasUsableLocation(alert: SosAlert): boolean {
-  return alert.locationSource !== 'unavailable' && Number.isFinite(alert.lat) && Number.isFinite(alert.lng);
+  const s = alert.locationSource ?? 'gps';
+  return s !== 'unavailable' && Number.isFinite(alert.lat) && Number.isFinite(alert.lng);
 }

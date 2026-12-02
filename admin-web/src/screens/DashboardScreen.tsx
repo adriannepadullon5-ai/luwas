@@ -297,7 +297,7 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
             </div>
           </section>
 
-          <div className={showMap ? (drawerDocked && selected ? 'live-grid docked' : 'live-grid') : ''}>
+          <div className={showMap ? (drawerDocked && selected && drawerOpen ? 'live-grid docked' : 'live-grid') : ''}>
             <section className="card stack" aria-labelledby="queue-title" style={{ minWidth: 0 }}>
               <div className="row-between">
                 <h2 id="queue-title" className="section-title">Alert queue</h2>
@@ -334,8 +334,15 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                             <TypeBadge type={alert.emergencyType} />
                           </div>
                           <div className="muted" style={{ fontSize: '0.8125rem' }}>{alert.studentIdNumber} · {programName(alert.programCode)}</div>
-                          <div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || 'Unknown location'}</div>
-                          <div className="muted" style={{ fontSize: '0.8125rem' }}>{locationSourceLabel(alert.locationSource)}</div>
+                          {hasUsableLocation(alert) ? (
+                            <>
+                              <div style={{ fontSize: '0.875rem' }}>{alert.locationLabel || landmarkLabel(alert.lat, alert.lng)}</div>
+                              <div className="muted" style={{ fontSize: '0.8125rem' }}>{locationSourceLabel(alert.locationSource)}</div>
+                            </>
+                          ) : null}
+                          {alert.locationSource === 'manual' || alert.locationSource === 'unavailable' ? (
+                            <div style={{ fontSize: '0.875rem', fontWeight: 700, color: alert.locationSource === 'unavailable' ? 'var(--danger)' : 'var(--warning)' }}>{locationWarning(alert.locationSource)}</div>
+                          ) : null}
                           {w.text ? <div style={{ fontSize: '0.875rem', fontWeight: w.urgent ? 700 : 400, color: w.urgent ? 'var(--danger)' : undefined }}>{w.text}</div> : null}
                           {isStaleAlert(alert, now) ? <span className="badge badge-danger">Old alert</span> : null}
                         </div>
@@ -416,9 +423,13 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
             </div>
             <div className="stack-sm">
               <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
-              <div>{selected.locationLabel || 'Unknown location'}</div>
-              <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
-              {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
+              {hasUsableLocation(selected) ? (
+                <>
+                  <div>{selected.locationLabel || landmarkLabel(selected.lat, selected.lng)}</div>
+                  <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
+                  <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a>
+                </>
+              ) : null}
             </div>
             <div className="card card-raised stack-sm">
               <div className="row-between">
@@ -578,9 +589,13 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
               </div>
               <div className="stack-sm">
                 <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
-                <div>{selected.locationLabel || 'Unknown location'}</div>
-                <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
-                {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
+                {hasUsableLocation(selected) ? (
+                  <>
+                    <div>{selected.locationLabel || landmarkLabel(selected.lat, selected.lng)}</div>
+                    <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
+                    <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a>
+                  </>
+                ) : null}
               </div>
               <div className="card card-raised stack-sm">
                 <div className="row-between">

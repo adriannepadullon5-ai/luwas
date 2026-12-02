@@ -60,20 +60,24 @@ test('sorts newest first', () => {
 });
 
 function hasUsableLocation(alert) {
-  return alert.locationSource !== 'unavailable' && Number.isFinite(alert.lat) && Number.isFinite(alert.lng);
+  const source = alert.locationSource ?? 'gps';
+  return source !== 'unavailable' && Number.isFinite(alert.lat) && Number.isFinite(alert.lng);
 }
 
 function locationWarning(source) {
-  if (source === 'last-known') return 'This is the last known location. The student may have moved.';
-  if (source === 'manual') return 'This is a landmark reported by the student, not a GPS fix.';
-  if (source === 'unavailable' || !source) return 'No usable location is available for this alert.';
+  const s = source ?? 'gps';
+  if (s === 'last-known') return 'This is the last known location. The student may have moved.';
+  if (s === 'manual') return 'The exact spot is unconfirmed.';
+  if (s === 'unavailable') return 'No location. Call the student before sending anyone.';
   return null;
 }
 
 test('location usability and warnings', () => {
   assert.equal(hasUsableLocation({ lat: 1, lng: 2, locationSource: 'gps' }), true);
   assert.equal(hasUsableLocation({ lat: 1, lng: 2, locationSource: 'unavailable' }), false);
+  assert.equal(hasUsableLocation({ lat: 1, lng: 2 }), true);
   assert.match(locationWarning('last-known') ?? '', /last known/i);
-  assert.match(locationWarning('manual') ?? '', /landmark/i);
+  assert.match(locationWarning('manual') ?? '', /unconfirmed/i);
+  assert.match(locationWarning('unavailable') ?? '', /No location/i);
   assert.equal(locationWarning('gps'), null);
 });
