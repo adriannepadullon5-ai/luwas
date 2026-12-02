@@ -59,6 +59,11 @@ const SERVER_BUILD_HASH = crypto
 const DATA_DIR = process.env.LUWAS_DATA_DIR ? path.resolve(process.env.LUWAS_DATA_DIR) : __dirname;
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const SECRET_FILE = path.join(DATA_DIR, '.secret');
+const ADMIN_DIST = process.env.LUWAS_ADMIN_DIST
+  ? path.resolve(process.env.LUWAS_ADMIN_DIST)
+  : path.join(__dirname, '..', 'admin-web', 'dist');
+const ADMIN_INDEX = path.join(ADMIN_DIST, 'index.html');
+const MAPTILER_TILE_HOST = 'https://api.maptiler.com';
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '0.0.0.0';
 const RESET = process.argv.includes('--reset');
@@ -911,6 +916,133 @@ function handleStream(req, res, person) {
 }
 
 // ---------------------------------------------------------------------------
+// Admin web static serving (dependency-free)
+// ---------------------------------------------------------------------------
+
+const ADMIN_MIME_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.gif': 'image/gif',
+  '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+function adminContentType(filePath) {
+  return ADMIN_MIME_TYPES[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream';
+}
+
+function adminCsp() {
+  // Strict CSP: only this origin, MapTiler tiles, and inline styles (Leaflet uses them).
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: " + MAPTILER_TILE_HOST,
+    "connect-src 'self' " + MAPTILER_TILE_HOST,
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+function safeAdminPath(pathname) {
+  const prefix = pathname === '/admin' ? '/' : pathname.slice('/admin'.length);
+  const decoded = decodeURIComponent(prefix);
+  if (decoded.includes('\0')) return null;
+  const normalized = path.normalize(decoded).replace(/^(\.\.(\/|\\|$))+/, '');
+  const relative = normalized.replace(/^[/\\]+/, '');
+  const resolved = path.resolve(ADMIN_DIST, relative);
+  if (resolved !== ADMIN_DIST && !resolved.startsWith(ADMIN_DIST + path.sep)) return null;
+  return resolved;
+}
+
+function serveAdminFile(req, res, filePath, { fallback = false } = {}) {
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    return false;
+  }
+  if (stat.isDirectory()) {
+    return serveAdminFile(req, res, path.join(filePath, 'index.html'), { fallback });
+  }
+  if (!stat.isFile()) return false;
+
+  const isIndex = path.resolve(filePath) === path.resolve(ADMIN_INDEX);
+  const cacheControl = isIndex
+    ? 'no-store'
+    : 'public, max-age=31536000, immutable';
+  const headers = {
+    ...BASE_HEADERS,
+    ...corsHeaders(req),
+    'Content-Type': adminContentType(filePath),
+    'Content-Security-Policy': adminCsp(),
+    'Cache-Control': cacheControl,
+  };
+  const body = fs.readFileSync(filePath);
+  res.writeHead(200, headers);
+  if (req.method === 'HEAD') {
+    res.end();
+    return true;
+  }
+  res.end(body);
+  return true;
+}
+
+function handleAdminRequest(req, res, pathname) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendJson(req, res, 405, { error: 'Method not allowed' });
+    return true;
+  }
+
+  if (pathname === '/admin') {
+    res.writeHead(302, {
+      ...BASE_HEADERS,
+      ...corsHeaders(req),
+      Location: '/admin/',
+      'Cache-Control': 'no-store',
+    });
+    res.end();
+    return true;
+  }
+
+  if (!pathname.startsWith('/admin/')) return false;
+
+  const filePath = safeAdminPath(pathname);
+  if (!filePath) {
+    sendJson(req, res, 403, { error: 'Forbidden' });
+    return true;
+  }
+
+  if (serveAdminFile(req, res, filePath)) return true;
+
+  // SPA fallback for extensionless client routes. Missing asset files should 404.
+  const lastSegment = pathname.split('/').pop() ?? '';
+  const looksLikeFile = lastSegment.includes('.');
+  if (!looksLikeFile) {
+    if (serveAdminFile(req, res, ADMIN_INDEX, { fallback: true })) return true;
+  }
+
+  const notBuilt = !fs.existsSync(ADMIN_INDEX);
+  sendJson(req, res, 404, {
+    error: notBuilt ? 'Admin dashboard not built. Run npm run admin:build.' : 'Not found',
+  });
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
 
@@ -927,6 +1059,10 @@ async function route(req, res) {
     res.writeHead(204, { ...BASE_HEADERS, ...corsHeaders(req) });
     res.end();
     return;
+  }
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    if (handleAdminRequest(req, res, pathname)) return;
   }
 
   // Health checks stay cheap enough for a /24 discovery scan; everything else gets the coarse limit.

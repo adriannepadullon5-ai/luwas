@@ -9,14 +9,17 @@
     "android": "npm --prefix mobile run android",
     "ios": "npm --prefix mobile run ios",
     "server": "node server/index.mjs",
-    "server:demo": "LUWAS_DEMO_OTP=123456 node server/index.mjs",
+    "server:demo": "npm run admin:build && LUWAS_DEMO_OTP=123456 node server/index.mjs",
     "server:reset": "node server/index.mjs --reset",
     "reset-demo": "node server/reset-demo.mjs",
-    "typecheck": "npm --prefix mobile run typecheck",
+    "admin:dev": "npm --prefix admin-web run dev",
+    "admin:build": "npm --prefix admin-web run build",
+    "typecheck": "npm --prefix mobile run typecheck && npm --prefix admin-web run typecheck",
     "lint": "npm --prefix mobile run lint",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "test:server": "node --test server/test/server.test.mjs",
+    "test:server": "node --test server/test/*.test.mjs",
     "test:mobile": "npm --prefix mobile run test",
-    "test": "npm run test:server && npm run test:mobile"
+    "test:admin": "npm --prefix admin-web run test",
+    "test": "npm run test:server && npm run test:mobile && npm run test:admin"
   }
 }
