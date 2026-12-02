@@ -13,7 +13,7 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<NavTab>('live');
-  const { alerts, broadcasts, connection, lastUpdatedAt, clear } = useLiveSync(!!user);
+  const { alerts, broadcasts, connection, lastUpdatedAt, loaded, error, refresh, clear } = useLiveSync(!!user);
   const monitoring = useMonitoring(alerts);
 
   const signOut = useCallback((message?: string) => {
@@ -67,6 +67,9 @@ export function App() {
         broadcasts={broadcasts}
         connection={connection}
         lastUpdatedAt={lastUpdatedAt}
+        loaded={loaded}
+        syncError={error}
+        onRetry={() => void refresh().catch(() => {})}
         tab={tab}
         announcement={monitoring.announcement}
         notifyNote={monitoring.notifyNote}

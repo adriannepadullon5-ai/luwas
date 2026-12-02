@@ -8,6 +8,8 @@ interface LiveSyncResult {
   broadcasts: Broadcast[];
   connection: ConnectionStatus;
   lastUpdatedAt: number | null;
+  loaded: boolean;
+  error: string | null;
   refresh: () => Promise<void>;
   clear: () => void;
 }
@@ -17,25 +19,38 @@ export function useLiveSync(enabled: boolean): LiveSyncResult {
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [connection, setConnection] = useState<ConnectionStatus>('offline');
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<number | null>(null);
   const disposedRef = useRef(false);
+  const loadedRef = useRef(false);
 
   const clear = useCallback(() => {
     setAlerts([]);
     setBroadcasts([]);
     setLastUpdatedAt(null);
+    setLoaded(false);
+    loadedRef.current = false;
+    setError(null);
   }, []);
 
   const applyState = useCallback((state: SyncState) => {
     setAlerts(Array.isArray(state.alerts) ? state.alerts : []);
     setBroadcasts(Array.isArray(state.broadcasts) ? state.broadcasts : []);
     setLastUpdatedAt(Date.now());
+    setLoaded(true); loadedRef.current = true;
+    setError(null);
   }, []);
 
   const refresh = useCallback(async () => {
-    const state = await fetchState();
-    applyState(state);
+    try {
+      const state = await fetchState();
+      applyState(state);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load data. Check the server and try again.');
+      throw err;
+    }
   }, [applyState]);
 
   useEffect(() => {
@@ -118,15 +133,18 @@ export function useLiveSync(enabled: boolean): LiveSyncResult {
               if (disposedRef.current) return;
               applyState(next);
               setConnection('online');
-            } catch {
-              if (!disposedRef.current) setConnection('reconnecting');
+            } catch (pollErr) {
+              if (!disposedRef.current) {
+                setConnection('reconnecting');
+                if (!loadedRef.current) setError(pollErr instanceof Error ? pollErr.message : 'Could not load data. Check the server and try again.');
+              }
             }
             if (!disposedRef.current) timerRef.current = window.setTimeout(poll, 3000);
           };
           timerRef.current = window.setTimeout(poll, 3000);
           return;
-        } catch {
-          // ignore, reconnect below
+        } catch (loadErr) {
+          if (!disposedRef.current) setError(loadErr instanceof Error ? loadErr.message : 'Could not load data. Check the server and try again.');
         }
         scheduleReconnect();
       }
@@ -139,5 +157,5 @@ export function useLiveSync(enabled: boolean): LiveSyncResult {
     };
   }, [enabled, applyState]);
 
-  return { alerts, broadcasts, connection, lastUpdatedAt, refresh, clear };
+  return { alerts, broadcasts, connection, lastUpdatedAt, loaded, error, refresh, clear };
 }

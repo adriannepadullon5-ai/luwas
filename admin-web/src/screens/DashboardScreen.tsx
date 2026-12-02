@@ -5,7 +5,7 @@ import { Copy, MapPin, Search, Radio, Megaphone, Info, AlertTriangle, Siren } fr
 import { acknowledgeAlert, createBroadcast, endBroadcast, resetDemoData, resolveAlert } from '../lib/api';
 import { alertCounts, hasUsableLocation, locationSourceLabel, locationWarning, type AlertFilter } from '../lib/alerts';
 import { formatDateTime, mapsUrl } from '../lib/format';
-import { StatusBadge, TypeBadge, EmptyState, Drawer, Dialog } from '../components/ui';
+import { StatusBadge, TypeBadge, EmptyState, ErrorState, SkeletonRows, Drawer, Dialog } from '../components/ui';
 import type { NavTab } from '../components/AppShell';
 import type { Broadcast, BroadcastSeverity, BroadcastScope, ConnectionStatus, DirectoryPerson, SosAlert } from '../types';
 
@@ -74,12 +74,15 @@ interface Props {
   broadcasts: Broadcast[];
   connection: ConnectionStatus;
   lastUpdatedAt: number | null;
+  loaded: boolean;
+  syncError: string | null;
+  onRetry: () => void;
   tab: NavTab;
   announcement: string;
   notifyNote: string | null;
 }
 
-export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, notifyNote }: Props) {
+export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, onRetry, tab, announcement, notifyNote }: Props) {
   const [filter, setFilter] = useState<AlertFilter>('open');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -230,7 +233,13 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
       <div className="sr-only" aria-live="assertive" aria-atomic="true">{announcement}</div>
       {notifyNote ? <p className="notice" role="status">{notifyNote}</p> : null}
 
-      {tab === 'live' && (
+      {!loaded && syncError ? (
+        <ErrorState message={syncError} onRetry={onRetry} />
+      ) : !loaded ? (
+        <div className="stack" aria-busy="true" aria-label="Loading dashboard">
+          <SkeletonRows rows={6} />
+        </div>
+      ) : tab === 'live' && (
         <>
           <div className="row-between">
             <div>
@@ -386,7 +395,7 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
         </>
       )}
 
-      {tab === 'broadcasts' && (
+      {loaded && tab === 'broadcasts' && (
         <div className="stack">
           <div><h1 className="page-title">Broadcasts</h1><p className="muted" style={{ margin: '4px 0 0' }}>Send updates to students and responders.</p></div>
           {bError ? <p className="field-error" role="alert">{bError}</p> : null}
@@ -479,7 +488,7 @@ export function DashboardScreen({ user, alerts, broadcasts, tab, announcement, n
         </div>
       )}
 
-      {tab === 'settings' && isCampusAdmin && (
+      {loaded && tab === 'settings' && isCampusAdmin && (
         <section className="card stack" aria-labelledby="settings-title" style={{ maxWidth: 720 }}>
           <div><h1 id="settings-title" className="page-title">Settings</h1><p className="muted" style={{ margin: '4px 0 0' }}>Campus admin controls.</p></div>
           <div className="stack-sm">
