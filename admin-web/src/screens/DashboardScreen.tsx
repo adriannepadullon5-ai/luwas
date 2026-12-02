@@ -92,6 +92,7 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
   const [showMap, setShowMap] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [showHelp, setShowHelp] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerDocked, setDrawerDocked] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 1280 : false);
   const [recentIds, setRecentIds] = useState<Set<string>>(new Set());
   const prevActiveRef = useRef<Set<string>>(new Set());
   const initRef = useRef(false);
@@ -183,6 +184,14 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1280px)');
+    const apply = () => setDrawerDocked(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
   }, []);
 
   const audienceLabel = isCampusAdmin
@@ -280,7 +289,7 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
             </div>
           </section>
 
-          <div className={showMap ? 'live-grid' : ''}>
+          <div className={showMap ? (drawerDocked ? 'live-grid docked' : 'live-grid') : ''}>
             <section className="card stack" aria-labelledby="queue-title" style={{ minWidth: 0 }}>
               <div className="row-between">
                 <h2 id="queue-title" className="section-title">Alert queue</h2>
@@ -379,6 +388,49 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
                 ) : null}
               </section>
             ) : null}
+            {drawerDocked && selected ? (
+        <Drawer open={drawerOpen && !!selected} title="Alert details" onClose={() => setDrawerOpen(false)} docked footer={selected ? (
+          selected.status === 'active' ? <button type="button" className="btn btn-primary" disabled={busyId === selected.id} onClick={() => void onAcknowledge(selected)}>Acknowledge alert</button>
+          : selected.status === 'acknowledged' ? <button type="button" className="btn btn-primary" disabled={busyId === selected.id} onClick={() => void onResolve(selected)}>Resolve alert</button>
+          : <span className="muted">Alert resolved</span>
+        ) : undefined}>
+          {selected ? (
+          <>
+            <div className="stack-sm">
+              <div className="row-between"><strong style={{ fontSize: '1.125rem' }}>{selected.studentName}</strong><StatusBadge status={selected.status} /></div>
+              <div className="muted" style={{ fontSize: '0.9375rem' }}>{selected.studentIdNumber} · {programName(selected.programCode)}</div>
+              <div className="row"><TypeBadge type={selected.emergencyType} /></div>
+            </div>
+            <div className="card card-raised stack-sm">
+              <div className="row-between">
+                <div>
+                  <div className="field-label">Trusted contact</div>
+                  {selected.studentContact ? <a href={`tel:${selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.studentContact}</a> : <span className="muted">No contact listed</span>}
+                </div>
+                {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
+              </div>
+              <div><div className="field-label">Disability note</div><div>{selected.studentDisability || 'None listed'}</div></div>
+            </div>
+            <div className="stack-sm">
+              <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
+              <div>{selected.locationLabel || 'Unknown location'}</div>
+              <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
+              {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
+              {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
+            </div>
+            <div className="stack-sm">
+              <div className="field-label">Status timeline</div>
+              <ul className="list">
+                <li className="list-item"><strong>Created:</strong> {formatDateTime(selected.createdAt)}</li>
+                <li className="list-item"><strong>Updated:</strong> {formatDateTime(selected.updatedAt)}</li>
+                {selected.acknowledgedBy ? <li className="list-item"><strong>Acknowledged by:</strong> {selected.acknowledgedBy}</li> : null}
+                {selected.resolvedAt ? <li className="list-item"><strong>Resolved at:</strong> {formatDateTime(selected.resolvedAt)}</li> : null}
+              </ul>
+            </div>
+          </>
+          ) : null}
+        </Drawer>
+      ) : null}
           </div>
         </>
       )}
@@ -493,48 +545,49 @@ export function DashboardScreen({ user, alerts, broadcasts, loaded, syncError, o
         </section>
       )}
 
-      <Drawer open={drawerOpen && !!selected} title="Alert details" onClose={() => setDrawerOpen(false)} footer={selected ? (
-        selected.status === 'active' ? <button type="button" className="btn btn-primary" disabled={busyId === selected.id} onClick={() => void onAcknowledge(selected)}>Acknowledge alert</button>
-        : selected.status === 'acknowledged' ? <button type="button" className="btn btn-primary" disabled={busyId === selected.id} onClick={() => void onResolve(selected)}>Resolve alert</button>
-        : <span className="muted">Alert resolved</span>
-      ) : undefined}>
-        {selected ? (
-          <>
-            <div className="stack-sm">
-              <div className="row-between"><strong style={{ fontSize: '1.125rem' }}>{selected.studentName}</strong><StatusBadge status={selected.status} /></div>
-              <div className="muted" style={{ fontSize: '0.9375rem' }}>{selected.studentIdNumber} · {programName(selected.programCode)}</div>
-              <div className="row"><TypeBadge type={selected.emergencyType} /></div>
-            </div>
-            <div className="card card-raised stack-sm">
-              <div className="row-between">
-                <div>
-                  <div className="field-label">Trusted contact</div>
-                  {selected.studentContact ? <a href={`tel:${selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.studentContact}</a> : <span className="muted">No contact listed</span>}
-                </div>
-                {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
+      {!drawerDocked ? (
+        <Drawer open={drawerOpen && !!selected} title="Alert details" onClose={() => setDrawerOpen(false)} docked={drawerDocked} footer={selected ? (
+          selected.status === 'active' ? <button type="button" className="btn btn-primary" disabled={busyId === selected.id} onClick={() => void onAcknowledge(selected)}>Acknowledge alert</button>
+          : selected.status === 'acknowledged' ? <button type="button" className="btn btn-primary" disabled={busyId === selected.id} onClick={() => void onResolve(selected)}>Resolve alert</button>
+          : <span className="muted">Alert resolved</span>
+        ) : undefined}>
+          {selected ? (
+            <>
+              <div className="stack-sm">
+                <div className="row-between"><strong style={{ fontSize: '1.125rem' }}>{selected.studentName}</strong><StatusBadge status={selected.status} /></div>
+                <div className="muted" style={{ fontSize: '0.9375rem' }}>{selected.studentIdNumber} · {programName(selected.programCode)}</div>
+                <div className="row"><TypeBadge type={selected.emergencyType} /></div>
               </div>
-              <div><div className="field-label">Disability note</div><div>{selected.studentDisability || 'None listed'}</div></div>
-            </div>
-            <div className="stack-sm">
-              <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
-              <div>{selected.locationLabel || 'Unknown location'}</div>
-              <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
-              {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
-              {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
-            </div>
-            <div className="stack-sm">
-              <div className="field-label">Status timeline</div>
-              <ul className="list">
-                <li className="list-item"><strong>Created:</strong> {formatDateTime(selected.createdAt)}</li>
-                <li className="list-item"><strong>Updated:</strong> {formatDateTime(selected.updatedAt)}</li>
-                {selected.acknowledgedBy ? <li className="list-item"><strong>Acknowledged by:</strong> {selected.acknowledgedBy}</li> : null}
-                {selected.resolvedAt ? <li className="list-item"><strong>Resolved at:</strong> {formatDateTime(selected.resolvedAt)}</li> : null}
-              </ul>
-            </div>
-          </>
-        ) : null}
-      </Drawer>
-
+              <div className="card card-raised stack-sm">
+                <div className="row-between">
+                  <div>
+                    <div className="field-label">Trusted contact</div>
+                    {selected.studentContact ? <a href={`tel:${selected.studentContact}`} style={{ fontSize: '1.25rem', fontWeight: 700 }}>{selected.studentContact}</a> : <span className="muted">No contact listed</span>}
+                  </div>
+                  {selected.studentContact ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => copyText(selected.studentContact!)}><Copy size={16} aria-hidden="true" />Copy</button> : null}
+                </div>
+                <div><div className="field-label">Disability note</div><div>{selected.studentDisability || 'None listed'}</div></div>
+              </div>
+              <div className="stack-sm">
+                <div className="field-label"><MapPin size={14} aria-hidden="true" style={{ verticalAlign: 'middle' }} /> Location</div>
+                <div>{selected.locationLabel || 'Unknown location'}</div>
+                <div className="muted" style={{ fontSize: '0.875rem' }}>Source: {locationSourceLabel(selected.locationSource)} · <span className="mono">{selected.lat.toFixed(5)}, {selected.lng.toFixed(5)}</span></div>
+                {locationWarning(selected.locationSource) ? <p className="notice" role="status">{locationWarning(selected.locationSource)}</p> : null}
+                {hasUsableLocation(selected) ? <a href={mapsUrl(selected.lat, selected.lng)} target="_blank" rel="noreferrer">Open in Maps</a> : null}
+              </div>
+              <div className="stack-sm">
+                <div className="field-label">Status timeline</div>
+                <ul className="list">
+                  <li className="list-item"><strong>Created:</strong> {formatDateTime(selected.createdAt)}</li>
+                  <li className="list-item"><strong>Updated:</strong> {formatDateTime(selected.updatedAt)}</li>
+                  {selected.acknowledgedBy ? <li className="list-item"><strong>Acknowledged by:</strong> {selected.acknowledgedBy}</li> : null}
+                  {selected.resolvedAt ? <li className="list-item"><strong>Resolved at:</strong> {formatDateTime(selected.resolvedAt)}</li> : null}
+                </ul>
+              </div>
+            </>
+          ) : null}
+        </Drawer>
+      ) : null}
       <Drawer open={!!selectedBroadcast} title="Broadcast details" onClose={() => setSelectedBroadcast(null)} footer={selectedBroadcast?.active ? <button type="button" className="btn btn-danger" onClick={() => { if (selectedBroadcast) { void onEndBroadcast(selectedBroadcast.id); setSelectedBroadcast(null); } }}>End broadcast</button> : undefined}>
         {selectedBroadcast ? (
           <div className="stack">

@@ -2,8 +2,8 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 export function Drawer({
-  open, title, children, footer, onClose,
-}: { open: boolean; title: string; children: ReactNode; footer?: ReactNode; onClose: () => void }) {
+  open, title, children, footer, onClose, docked,
+}: { open: boolean; title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; docked?: boolean }) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -19,8 +19,8 @@ export function Drawer({
   if (!open) return null;
   return (
     <>
-      <div className="drawer-overlay" onClick={onClose} aria-hidden="true" />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
+      {!docked ? <div className="drawer-overlay" onClick={onClose} aria-hidden="true" /> : null}
+      <aside className={`drawer ${docked ? 'docked' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
         <div className="drawer-header">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Close details">
