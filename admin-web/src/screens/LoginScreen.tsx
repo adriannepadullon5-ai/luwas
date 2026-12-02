@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { requestLoginCode, verifyLoginCode } from '../lib/api';
+import { requestLoginCode, setAuthToken, verifyLoginCode } from '../lib/api';
 import { clearSession, saveSession } from '../lib/session';
 import type { DirectoryPerson } from '../types';
 
@@ -43,6 +43,7 @@ export function LoginScreen({ onSignedIn, notice }: Props) {
         return;
       }
       saveSession({ token: result.token, user: result.user });
+      setAuthToken(result.token);
       onSignedIn(result.user);
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not sign in. Try again.'); }
     finally { setBusy(false); }
