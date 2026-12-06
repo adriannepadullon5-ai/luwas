@@ -413,7 +413,7 @@ label.card:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 
 .queue-card-name { font-size: 0.9375rem; }
 .queue-card-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .live-grid { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(420px, 1.4fr); gap: var(--space-4); align-items: start; }
-.live-grid.docked { grid-template-columns: minmax(380px, 1fr) minmax(420px, 1.4fr) 400px; }
+.live-grid.docked { grid-template-columns: minmax(380px, 1fr) minmax(420px, 1.4fr) minmax(0, 400px); }
 @media (max-width: 1200px) { .live-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 1023px) { .live-grid { grid-template-columns: 1fr; } }
 .drawer.docked {
