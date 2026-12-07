@@ -363,7 +363,7 @@ async function sendPush(people, title, body, data = {}, options = {}) {
           body,
           data,
           ...(options.emergency
-            ? { priority: 'high', channelId: 'emergency' }
+            ? { priority: 'high', channelId: 'luwas-emergency-v2', sound: 'default' }
             : {}),
         });
       }
@@ -690,6 +690,21 @@ async function handlePushTest(req, res, person) {
   }
   await sendPush([person], 'Luwas test notification', 'Luwas test notification', { type: 'push-test' });
   sendJson(req, res, 200, { ok: true, sent: tokens.length });
+}
+
+
+async function handlePushTestEmergency(req, res, person) {
+  if (!allow(`push-test-emergency:${pushKey(person)}`, 5, 10 * 60_000)) {
+    throw new HttpError(429, 'Too many test pushes. Try again later.');
+  }
+  await sendPush(
+    [person],
+    'Luwas emergency test',
+    'Emergency test alert. This should vibrate.',
+    { type: 'broadcast', severity: 'emergency', broadcastId: 'test-emergency' },
+    { emergency: true },
+  );
+  sendJson(req, res, 200, { ok: true });
 }
 
 async function handleCreateAlert(req, res, person) {
@@ -1100,6 +1115,7 @@ async function route(req, res) {
     return handleUnregisterPushToken(req, res, person);
   }
   if (req.method === 'POST' && pathname === '/api/push-test') return handlePushTest(req, res, person);
+  if (req.method === 'POST' && pathname === '/api/push-test-emergency') return handlePushTestEmergency(req, res, person);
   if (req.method === 'GET' && pathname === '/api/stream') return handleStream(req, res, person);
   if (req.method === 'POST' && pathname === '/api/alerts') return handleCreateAlert(req, res, person);
 

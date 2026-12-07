@@ -51,6 +51,7 @@ export interface AppContextValue {
   pushDetail: string;
   openPushSettings: () => void;
   sendTestNotification: () => Promise<void>;
+  sendEmergencyTestNotification: () => Promise<void>;
   voiceAvailable: boolean;
   voiceListening: boolean;
   voicePermissionDenied: boolean;

@@ -232,3 +232,8 @@ export async function unregisterPushToken(baseUrl: string, token: string): Promi
 export async function testPush(baseUrl: string): Promise<void> {
   await request(baseUrl, '/api/push-test', { method: 'POST' });
 }
+
+/** Sends one emergency-channel push so vibration/DND can be tested on device. */
+export async function testEmergencyPush(baseUrl: string): Promise<void> {
+  await request(baseUrl, '/api/push-test-emergency', { method: 'POST' });
+}

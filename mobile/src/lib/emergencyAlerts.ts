@@ -4,7 +4,7 @@
  */
 
 /** Long vibration for an unacknowledged emergency: 1000 ms on, 200 ms off. */
-export const EMERGENCY_VIBRATION_PATTERN = [0, 1_000, 200] as const;
+export const EMERGENCY_VIBRATION_PATTERN = [0, 800, 300, 800, 300, 800, 300, 1200] as const;
 
 /** Read-aloud repeats at most three times, ten seconds apart. */
 export const READ_ALOUD_INTERVAL_MS = 10_000;
@@ -27,7 +27,7 @@ export const EMERGENCY_CHANNEL = {
   audioUsage: 4,
   contentType: 4,
   lockscreenVisibility: 1,
-  vibrationPattern: [...EMERGENCY_VIBRATION_PATTERN],
+  vibrationPattern: [0, 800, 300, 800, 300, 800, 300, 1200] as const,
 } as const;
 
 export interface SirenState {
@@ -54,11 +54,14 @@ export function readAloudCount(elapsedMs: number): number {
   return Math.min(READ_ALOUD_MAX_REPEATS, 1 + Math.floor(elapsedMs / READ_ALOUD_INTERVAL_MS));
 }
 
-/** `bypassDnd` is only on when the student has explicitly kept the siren on. */
-export function emergencyChannelConfig(sirenEnabled: boolean) {
+/**
+ * Channel config for emergency pushes. bypassDnd is requested so the alert can
+ * break through DND when the user has granted notification policy access.
+ */
+export function emergencyChannelConfig(_sirenEnabled: boolean) {
   return {
     ...EMERGENCY_CHANNEL,
     sound: 'default' as const,
-    bypassDnd: sirenEnabled,
+    bypassDnd: true,
   };
 }

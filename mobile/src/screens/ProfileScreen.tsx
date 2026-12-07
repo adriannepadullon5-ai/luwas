@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +30,7 @@ import { formatCheckTime, ServerCheck } from '../lib/connectionMessages';
 import { testVibration } from '../lib/haptics';
 import { checkServerDetailed } from '../lib/serverCheck';
 import { shouldShowTestPush } from '../lib/pushStatus';
+import AlarmPlayer from '../../modules/alarm-player';
 import { useResponsive } from '../lib/responsive';
 import { radii, spacing, type Theme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
@@ -56,6 +58,7 @@ export function ProfileScreen() {
     pushDetail,
     openPushSettings,
     sendTestNotification,
+    sendEmergencyTestNotification,
     voiceAvailable,
     voiceListening,
     voicePermissionDenied,
@@ -68,7 +71,16 @@ export function ProfileScreen() {
   const [advancedVisible, setAdvancedVisible] = useState(false);
   const [resetVisible, setResetVisible] = useState(false);
   const [pushTesting, setPushTesting] = useState(false);
+  const [emergencyPushTesting, setEmergencyPushTesting] = useState(false);
   const [pushDetailOpen, setPushDetailOpen] = useState(false);
+  const [dndAccessGranted, setDndAccessGranted] = useState<boolean | null>(() => {
+    if (Platform.OS !== 'android') return null;
+    try {
+      return AlarmPlayer.isNotificationPolicyAccessGranted();
+    } catch {
+      return null;
+    }
+  });
 
   const isStudent = user?.role === 'student';
   const program = findProgram(user?.programCode ?? user?.adminProgram);
@@ -263,6 +275,24 @@ export function ProfileScreen() {
                 />
               ) : null}
 
+              {shouldShowTestPush(pushStatus, prefs.liveSync) ? (
+                <Button
+                  label="Test emergency alert"
+                  icon="warning-outline"
+                  variant="danger"
+                  compact
+                  loading={emergencyPushTesting}
+                  onPress={async () => {
+                    setEmergencyPushTesting(true);
+                    try {
+                      await sendEmergencyTestNotification();
+                    } finally {
+                      setEmergencyPushTesting(false);
+                    }
+                  }}
+                />
+              ) : null}
+
               {(__DEV__ || user?.role === 'admin') ? (
                 <Pressable
                   onPress={() => setPushDetailOpen((visible) => !visible)}
@@ -279,6 +309,48 @@ export function ProfileScreen() {
                 </Pressable>
               ) : null}
               {pushDetailOpen ? <Text style={styles.settingSub}>{pushDetail}</Text> : null}
+
+              {Platform.OS === 'android' ? (
+                <View style={styles.dndBox}>
+                  <Text style={styles.settingSub}>
+                    Allow Luwas to alert you even in silent or Do Not Disturb mode.
+                  </Text>
+                  <Text style={styles.settingSub}>
+                    DND access: {dndAccessGranted === true ? 'Granted' : dndAccessGranted === false ? 'Not granted' : 'Unknown'}
+                  </Text>
+                  {dndAccessGranted !== true ? (
+                    <Button
+                      label="Allow DND access"
+                      icon="notifications-outline"
+                      variant="soft"
+                      compact
+                      onPress={() => {
+                        void Linking.sendIntent('android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS').catch(() => {
+                          void Linking.openSettings();
+                        });
+                      }}
+                    />
+                  ) : null}
+                  <Button
+                    label="Check DND access"
+                    icon="refresh-outline"
+                    variant="ghost"
+                    compact
+                    onPress={() => {
+                      try {
+                        setDndAccessGranted(AlarmPlayer.isNotificationPolicyAccessGranted());
+                      } catch {
+                        setDndAccessGranted(null);
+                      }
+                    }}
+                  />
+                  {dndAccessGranted !== true ? (
+                    <Text style={styles.settingSub}>
+                      Emergency vibration/sound in silent or Do Not Disturb mode needs this access. It is not confirmed until access is granted.
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
 
             <Divider />
@@ -751,6 +823,11 @@ const createStyles = ({ colors }: Theme) =>
     fontSize: 12,
     fontWeight: '700',
     color: colors.brandText,
+  },
+  dndBox: {
+    marginTop: spacing.sm,
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
   },
   inlineNote: {
     flexDirection: 'row',

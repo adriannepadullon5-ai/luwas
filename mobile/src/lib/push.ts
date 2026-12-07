@@ -12,9 +12,10 @@ import { emergencyChannelConfig } from './emergencyAlerts';
 import { isMissingPushSetup, type PushRegistrationResult } from './pushStatus';
 import { Linking, Platform } from 'react-native';
 
-export const EMERGENCY_CHANNEL_ID = 'emergency';
+export const EMERGENCY_CHANNEL_ID = 'luwas-emergency-v2';
+const LEGACY_EMERGENCY_CHANNEL_ID = 'emergency';
 
-/** MAX, ALARM stream, long vibration, public lock screen; DND bypass only with siren on. */
+/** MAX, ALARM stream, long vibration, public lock screen; requests DND bypass. */
 export function emergencyNotificationChannel(sirenEnabled: boolean): NotificationChannelInput {
   const config = emergencyChannelConfig(sirenEnabled);
   return {
@@ -22,8 +23,10 @@ export function emergencyNotificationChannel(sirenEnabled: boolean): Notificatio
     description: 'Campus emergencies that need immediate attention.',
     importance: AndroidImportance.MAX,
     sound: config.sound,
+    enableVibrate: true,
     vibrationPattern: [...config.vibrationPattern],
     lightColor: '#C62828',
+    enableLights: true,
     lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
     bypassDnd: config.bypassDnd,
     audioAttributes: {
@@ -51,6 +54,24 @@ export function configureNotificationHandler(): void {
     }),
   });
   handlerConfigured = true;
+  // Ensure the emergency channel exists early (Android keeps channel settings forever).
+  if (Platform.OS === 'android') {
+    void (async () => {
+      try {
+        await Notifications.deleteNotificationChannelAsync(LEGACY_EMERGENCY_CHANNEL_ID);
+      } catch {
+        // ignore
+      }
+      try {
+        await Notifications.setNotificationChannelAsync(
+          EMERGENCY_CHANNEL_ID,
+          emergencyNotificationChannel(true),
+        );
+      } catch {
+        // ignore
+      }
+    })();
+  }
 }
 
 /** Remote push needs a real device and a development/standalone build. */
@@ -85,8 +106,9 @@ export async function registerForPush(sirenEnabled = true): Promise<PushRegistra
 
   try {
     if (Platform.OS === 'android') {
-      // Create the high-importance channel before the token is issued so emergency
-      // pushes arrive loudly even when the app is closed.
+      // Android keeps channel settings forever once created, so migrate to a new
+      // channel ID when we need stronger vibration/DND behavior.
+      await Notifications.deleteNotificationChannelAsync(LEGACY_EMERGENCY_CHANNEL_ID).catch(() => undefined);
       await Notifications.setNotificationChannelAsync(
         EMERGENCY_CHANNEL_ID,
         emergencyNotificationChannel(sirenEnabled),

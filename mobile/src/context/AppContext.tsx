@@ -15,6 +15,7 @@ import {
   serverUrlProblem,
   setAuthToken,
   setUnauthorizedHandler,
+  testEmergencyPush,
   testPush,
   unregisterPushToken,
   verifyLoginCode,
@@ -383,6 +384,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [notify, prefs.serverUrl]);
 
+  const sendEmergencyTestNotification = useCallback(async () => {
+    try {
+      await testEmergencyPush(normalizeServerUrl(prefs.serverUrl || defaultServerUrl()));
+      notify('Emergency test sent. It should vibrate even in silent/DND only if DND access is granted.', 'success');
+    } catch (error) {
+      notify(friendlyError(error, 'Could not send emergency test notification.'), 'danger');
+    }
+  }, [notify, prefs.serverUrl]);
+
   const refreshFromServer = useCallback(async () => {
     try {
       const state = await fetchSyncState(prefs.serverUrl);
@@ -588,6 +598,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pushDetail,
       openPushSettings,
       sendTestNotification,
+      sendEmergencyTestNotification,
       voiceAvailable,
       voiceListening,
       voicePermissionDenied,

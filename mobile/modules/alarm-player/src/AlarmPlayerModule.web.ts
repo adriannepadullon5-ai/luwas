@@ -4,6 +4,9 @@ import { NativeModule, registerWebModule } from 'expo';
 class AlarmPlayerModule extends NativeModule<{}> {
   async start(): Promise<void> {}
   stop(): void {}
+  isNotificationPolicyAccessGranted(): boolean { return false; }
+  vibrateEmergency(): void {}
+  stopEmergencyVibration(): void {}
 }
 
 export default registerWebModule(AlarmPlayerModule, 'AlarmPlayerModule');

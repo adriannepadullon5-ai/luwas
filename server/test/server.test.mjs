@@ -404,7 +404,8 @@ test('an SOS pushes only to the student’s program admin and the campus directo
       assert.equal(message.data.type, 'sos');
       assert.equal(message.data.alertId, created.json.alert.id);
       assert.equal(message.priority, 'high');
-      assert.equal(message.channelId, 'emergency');
+      assert.equal(message.channelId, 'luwas-emergency-v2');
+      assert.equal(message.sound, 'default');
       assert.equal(message.title, 'SOS alert');
       assert.ok(!JSON.stringify(message).includes('Nursing Building basement'));
       assert.ok(!JSON.stringify(message).includes('Hearing impairment'));
@@ -503,7 +504,8 @@ test('an emergency broadcast pushes high-priority messages to everyone who can s
     );
     for (const message of messages) {
       assert.equal(message.priority, 'high');
-      assert.equal(message.channelId, 'emergency');
+      assert.equal(message.channelId, 'luwas-emergency-v2');
+      assert.equal(message.sound, 'default');
       assert.equal(message.title, 'Typhoon signal 2');
       assert.equal(message.body, 'Classes are suspended until further notice.');
       assert.deepEqual(message.data, {

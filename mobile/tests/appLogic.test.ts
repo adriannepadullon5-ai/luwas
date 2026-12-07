@@ -486,10 +486,10 @@ test('isPrivateNetworkHost accepts home/campus addresses and rejects the public 
 
 // --- emergency siren, vibration, and read-aloud -------------------------------------------------
 
-test('emergency vibration is 1000 ms on and 200 ms off', () => {
-  assert.deepEqual([...EMERGENCY_VIBRATION_PATTERN], [0, 1_000, 200]);
-  assert.equal(EMERGENCY_VIBRATION_PATTERN[1], 1_000);
-  assert.equal(EMERGENCY_VIBRATION_PATTERN[2], 200);
+test('emergency vibration is a long strong repeating pattern', () => {
+  assert.deepEqual([...EMERGENCY_VIBRATION_PATTERN], [0, 800, 300, 800, 300, 800, 300, 1200]);
+  assert.equal(EMERGENCY_VIBRATION_PATTERN[0], 0);
+  assert.equal(EMERGENCY_VIBRATION_PATTERN[7], 1200);
 });
 
 test('siren plays only for an unacknowledged emergency and stops on acknowledge or background', () => {
@@ -518,14 +518,14 @@ test('read-aloud is capped at three repeats ten seconds apart', () => {
   assert.equal(readAloudCount(60_000), 3, 'never more than three');
 });
 
-test('emergency channel uses MAX, ALARM, public lock screen, long vibration and conditional DND', () => {
+test('emergency channel uses MAX, ALARM, public lock screen, strong vibration and DND bypass', () => {
   assert.equal(EMERGENCY_CHANNEL.importance, 7);
   assert.equal(EMERGENCY_CHANNEL.audioUsage, 4);
   assert.equal(EMERGENCY_CHANNEL.contentType, 4);
   assert.equal(EMERGENCY_CHANNEL.lockscreenVisibility, 1);
-  assert.deepEqual([...EMERGENCY_CHANNEL.vibrationPattern], [0, 1_000, 200]);
+  assert.deepEqual([...EMERGENCY_CHANNEL.vibrationPattern], [0, 800, 300, 800, 300, 800, 300, 1200]);
   assert.equal(emergencyChannelConfig(true).bypassDnd, true);
-  assert.equal(emergencyChannelConfig(false).bypassDnd, false);
+  assert.equal(emergencyChannelConfig(false).bypassDnd, true);
   assert.equal(EMERGENCY_SIREN_NOTE.includes('Silent SOS never uses the siren.'), true);
 });
 
