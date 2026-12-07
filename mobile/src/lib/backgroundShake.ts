@@ -3,15 +3,10 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { startShakeGuard, stopShakeGuard, isShakeGuardRunning } from './shakeGuard';
+import { mapBackgroundShakeStatus, type BackgroundShakeCheck } from './backgroundShakeStatus';
 
-export type BackgroundShakeStatus = 'running' | 'needs_permission' | 'stopped';
-
-export interface BackgroundShakeCheck {
-  status: BackgroundShakeStatus;
-  notificationGranted: boolean;
-  backgroundLocationGranted: boolean;
-  running: boolean;
-}
+export type { BackgroundShakeStatus, BackgroundShakeCheck } from './backgroundShakeStatus';
+export { mapBackgroundShakeStatus } from './backgroundShakeStatus';
 
 export function isBackgroundShakeSupported(): boolean {
   return Platform.OS === 'android';
@@ -32,11 +27,12 @@ export async function getBackgroundShakeCheck(): Promise<BackgroundShakeCheck> {
   const notificationGranted = notif.granted;
   const backgroundLocationGranted = fg.granted && bg.granted;
   const running = isShakeGuardRunning();
-
-  let status: BackgroundShakeStatus = 'stopped';
-  if (!notificationGranted || !backgroundLocationGranted) status = 'needs_permission';
-  else if (running) status = 'running';
-  else status = 'stopped';
+  const status = mapBackgroundShakeStatus({
+    supported: true,
+    notificationGranted,
+    backgroundLocationGranted,
+    running,
+  });
 
   return { status, notificationGranted, backgroundLocationGranted, running };
 }
