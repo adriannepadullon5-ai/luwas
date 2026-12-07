@@ -6,6 +6,8 @@ export type PushRegistrationResult = {
   error?: unknown;
 };
 
+export type PushStatusLabel = 'On' | 'Off: blocked' | 'Not available' | 'Could not turn on';
+
 function errorText(error: unknown): string {
   const code =
     error && typeof error === 'object' && 'code' in error
@@ -31,12 +33,26 @@ export function isMissingPushSetup(error: unknown): boolean {
 }
 
 /** The only labels Profile is allowed to show for push registration. */
-export function pushStatusText(result: PushRegistrationResult): string {
+export function pushStatusText(result: PushRegistrationResult): PushStatusLabel {
   if (result.token) return 'On';
-  if (result.permissionDenied) return 'Notifications blocked: open settings';
+  if (result.permissionDenied) return 'Off: blocked';
+  if (result.setupMissing || (result.error && isMissingPushSetup(result.error))) return 'Not available';
+  if (result.error) return 'Could not turn on';
+  return 'Not available';
+}
+
+/** Technical registration detail, for the dev/admin "Details" row. */
+export function pushStatusDetail(result: PushRegistrationResult): string {
+  if (result.token) return '';
+  if (result.permissionDenied) return 'Notifications blocked.';
   if (result.setupMissing || (result.error && isMissingPushSetup(result.error))) {
-    return 'Not set up: Firebase file missing in this build';
+    return errorText(result.error) || 'Firebase configuration missing.';
   }
-  if (result.error) return `Could not register: ${shortPushReason(result.error)}`;
-  return 'Not set up: Firebase file missing in this build';
+  if (result.error) return errorText(result.error) || shortPushReason(result.error);
+  return 'Push registration has not completed.';
+}
+
+/** The test-notification action is only offered when push is actually on and Live sync is on. */
+export function shouldShowTestPush(status: PushStatusLabel | string, liveSync: boolean): boolean {
+  return status === 'On' && liveSync;
 }

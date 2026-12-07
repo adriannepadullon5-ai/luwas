@@ -47,6 +47,8 @@ export interface AppContextValue {
   pushEnabled: boolean;
   pushPermissionDenied: boolean;
   pushStatus: string;
+  /** Technical push registration detail behind the dev/admin "Details" row. */
+  pushDetail: string;
   openPushSettings: () => void;
   sendTestNotification: () => Promise<void>;
   voiceAvailable: boolean;

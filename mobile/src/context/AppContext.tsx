@@ -26,7 +26,7 @@ import {
   openPushSystemSettings,
   registerForPush,
 } from '../lib/push';
-import { pushStatusText } from '../lib/pushStatus';
+import { pushStatusDetail, pushStatusText } from '../lib/pushStatus';
 import { decideLoginMode, describeConnectionFailure } from '../lib/connectionMessages';
 import { checkServerDetailed } from '../lib/serverCheck';
 import { DEFAULT_PREFERENCES, storage } from '../lib/storage';
@@ -71,6 +71,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushPermissionDenied, setPushPermissionDenied] = useState(false);
   const [pushStatus, setPushStatus] = useState(() => pushStatusText({ token: null }));
+  const [pushDetail, setPushDetail] = useState('');
   const { toast, notify } = useToast();
   const hydrated = useRef(false);
   const autoConnectTried = useRef(false);
@@ -326,6 +327,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPushEnabled(false);
         setPushPermissionDenied(false);
         setPushStatus(pushStatusText({ token: null }));
+        setPushDetail('');
         return;
       }
       try {
@@ -333,6 +335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPushEnabled(Boolean(result.token));
         setPushPermissionDenied(result.permissionDenied || (await isPushPermissionDenied()));
         setPushStatus(pushStatusText(result));
+        setPushDetail(pushStatusDetail(result));
         if (!result.token || !getAuthToken()) return;
         pushTokenRef.current = result.token;
         try {
@@ -343,10 +346,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch (error) {
           setPushEnabled(false);
           setPushStatus(pushStatusText({ token: null, error }));
+          setPushDetail(pushStatusDetail({ token: null, error }));
         }
       } catch (error) {
         setPushEnabled(false);
         setPushStatus(pushStatusText({ token: null, error }));
+        setPushDetail(pushStatusDetail({ token: null, error }));
       }
     },
     [prefs.serverUrl, prefs.sirenEnabled],
@@ -567,6 +572,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pushEnabled,
       pushPermissionDenied,
       pushStatus,
+      pushDetail,
       openPushSettings,
       sendTestNotification,
       voiceAvailable,
@@ -607,6 +613,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pushEnabled,
       pushPermissionDenied,
       pushStatus,
+      pushDetail,
       openPushSettings,
       sendTestNotification,
       voiceAvailable,

@@ -36,9 +36,7 @@ export function AccessibilityScreen() {
     updatePreferences,
     notify,
     shakeAvailable,
-    pushAvailable,
-    pushEnabled,
-    pushPermissionDenied,
+    pushStatus,
     openPushSettings,
     voiceAvailable,
     voiceListening,
@@ -50,7 +48,6 @@ export function AccessibilityScreen() {
   const scaleOption =
     TEXT_SCALE_OPTIONS.find((option) => option.value === prefs.textScale) ??
     TEXT_SCALE_OPTIONS[0];
-  const pushStatus = !pushAvailable ? 'Unavailable' : pushEnabled ? 'On' : 'Off';
 
   const callCaregiver = () => {
     const phone = prefs.caregiverPhone.replace(/[^\d+]/g, '');
@@ -394,32 +391,37 @@ export function AccessibilityScreen() {
 
           <Divider />
 
-          <View style={styles.settingRow}>
-            <View style={[styles.settingIcon, { backgroundColor: colors.redSoft }]}>
-              <Ionicons name="notifications-outline" size={19} color={colors.redText} />
+          <View style={styles.pushRow}>
+            <View style={styles.pushRowTop}>
+              <View style={[styles.settingIcon, { backgroundColor: colors.redSoft }]}>
+                <Ionicons name="notifications-outline" size={19} color={colors.redText} />
+              </View>
+              <View style={styles.pushRowText}>
+                <Text style={styles.settingTitle}>Push notifications</Text>
+                <Badge
+                  label={pushStatus}
+                  tone={pushStatus === 'On' ? 'green' : pushStatus === 'Off: blocked' ? 'red' : 'neutral'}
+                  icon={pushStatus === 'On' ? 'checkmark-circle' : 'notifications-off-outline'}
+                  uppercase={false}
+                />
+              </View>
             </View>
-            <View style={styles.settingText}>
-              <Text style={styles.settingTitle}>Push notifications</Text>
-              <Text style={styles.settingSub}>
-                Alerts can reach this phone even when Luwas is closed.
-              </Text>
-            </View>
-            <Badge
-              label={pushStatus}
-              tone={pushEnabled ? 'green' : pushPermissionDenied ? 'red' : 'neutral'}
-              icon={pushEnabled ? 'checkmark-circle' : 'notifications-off-outline'}
-            />
-          </View>
+            <Text style={styles.settingSub}>
+              {pushStatus === 'On'
+                ? 'Alerts can reach this phone even when Luwas is closed.'
+                : 'Push is not available in this version of the app.'}
+            </Text>
 
-          {pushPermissionDenied ? (
-            <Button
-              label="Open notification settings"
-              icon="settings-outline"
-              variant="soft"
-              compact
-              onPress={openPushSettings}
-            />
-          ) : null}
+            {pushStatus === 'Off: blocked' ? (
+              <Button
+                label="Open notification settings"
+                icon="settings-outline"
+                variant="soft"
+                compact
+                onPress={openPushSettings}
+              />
+            ) : null}
+          </View>
         </Card>
       </View>
 
@@ -792,6 +794,19 @@ const createStyles = ({ colors }: Theme) =>
     fontSize: 11.5,
     lineHeight: 16,
     color: colors.muted,
+  },
+  pushRow: {
+    gap: spacing.sm,
+  },
+  pushRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  pushRowText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
   },
   inlineNote: {
     flexDirection: 'row',

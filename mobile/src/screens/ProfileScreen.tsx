@@ -28,6 +28,7 @@ import { findProgram } from '../data/programs';
 import { formatCheckTime, ServerCheck } from '../lib/connectionMessages';
 import { testVibration } from '../lib/haptics';
 import { checkServerDetailed } from '../lib/serverCheck';
+import { shouldShowTestPush } from '../lib/pushStatus';
 import { useResponsive } from '../lib/responsive';
 import { radii, spacing, type Theme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
@@ -52,6 +53,7 @@ export function ProfileScreen() {
     shakeAvailable,
     pushPermissionDenied,
     pushStatus,
+    pushDetail,
     openPushSettings,
     sendTestNotification,
     voiceAvailable,
@@ -66,6 +68,7 @@ export function ProfileScreen() {
   const [advancedVisible, setAdvancedVisible] = useState(false);
   const [resetVisible, setResetVisible] = useState(false);
   const [pushTesting, setPushTesting] = useState(false);
+  const [pushDetailOpen, setPushDetailOpen] = useState(false);
 
   const isStudent = user?.role === 'student';
   const program = findProgram(user?.programCode ?? user?.adminProgram);
@@ -207,50 +210,76 @@ export function ProfileScreen() {
 
             <Divider />
 
-            <View style={styles.settingRow}>
-              <View style={[styles.settingIcon, { backgroundColor: colors.redSoft }]}>
-                <Ionicons name="notifications-outline" size={19} color={colors.redText} />
+            <View style={styles.pushRow}>
+              <View style={styles.pushRowTop}>
+                <View style={[styles.settingIcon, { backgroundColor: colors.redSoft }]}>
+                  <Ionicons name="notifications-outline" size={19} color={colors.redText} />
+                </View>
+                <View style={styles.pushRowText}>
+                  <Text style={styles.settingTitle}>Push notifications</Text>
+                  <Badge
+                    label={pushStatus}
+                    tone={pushStatus === 'On' ? 'green' : pushPermissionDenied ? 'red' : 'neutral'}
+                    icon={pushStatus === 'On' ? 'checkmark-circle' : 'notifications-off-outline'}
+                    uppercase={false}
+                  />
+                </View>
               </View>
-              <View style={styles.settingText}>
-                <Text style={styles.settingTitle}>Push notifications</Text>
-                <Text style={styles.settingSub}>
-                  Shows the current device registration. Test delivery in Live mode.
-                </Text>
-              </View>
-              <Badge
-                label={pushStatus}
-                tone={pushStatus === 'On' ? 'green' : pushPermissionDenied ? 'red' : 'neutral'}
-                icon={pushStatus === 'On' ? 'checkmark-circle' : 'notifications-off-outline'}
-              />
+              <Text style={styles.settingSub}>
+                {pushStatus === 'On'
+                  ? 'Live alerts are delivered to this device through push notifications.'
+                  : pushStatus === 'Off: blocked'
+                    ? 'Notifications are blocked. Allow alerts from this app in your device settings.'
+                    : pushStatus === 'Could not turn on'
+                      ? 'We could not turn on push notifications for this device.'
+                      : 'Push is not available in this version of the app.'}
+              </Text>
+
+              {pushStatus === 'Off: blocked' ? (
+                <Button
+                  label="Open settings"
+                  icon="settings-outline"
+                  variant="soft"
+                  compact
+                  onPress={openPushSettings}
+                />
+              ) : null}
+
+              {shouldShowTestPush(pushStatus, prefs.liveSync) ? (
+                <Button
+                  label="Send test notification"
+                  icon="paper-plane-outline"
+                  variant="soft"
+                  compact
+                  loading={pushTesting}
+                  onPress={async () => {
+                    setPushTesting(true);
+                    try {
+                      await sendTestNotification();
+                    } finally {
+                      setPushTesting(false);
+                    }
+                  }}
+                />
+              ) : null}
+
+              {(__DEV__ || user?.role === 'admin') ? (
+                <Pressable
+                  onPress={() => setPushDetailOpen((visible) => !visible)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Push notifications details"
+                  style={({ pressed }) => [styles.detailsToggle, pressed && styles.settingRowPressed]}
+                >
+                  <Text style={styles.detailsToggleText}>Details</Text>
+                  <Ionicons
+                    name={pushDetailOpen ? 'chevron-up-outline' : 'chevron-forward-outline'}
+                    size={16}
+                    color={colors.muted}
+                  />
+                </Pressable>
+              ) : null}
+              {pushDetailOpen ? <Text style={styles.settingSub}>{pushDetail}</Text> : null}
             </View>
-
-            {pushPermissionDenied ? (
-              <Button
-                label="Open notification settings"
-                icon="settings-outline"
-                variant="soft"
-                compact
-                onPress={openPushSettings}
-              />
-            ) : null}
-
-            {prefs.liveSync ? (
-              <Button
-                label="Send test notification"
-                icon="paper-plane-outline"
-                variant="soft"
-                compact
-                loading={pushTesting}
-                onPress={async () => {
-                  setPushTesting(true);
-                  try {
-                    await sendTestNotification();
-                  } finally {
-                    setPushTesting(false);
-                  }
-                }}
-              />
-            ) : null}
 
             <Divider />
 
@@ -695,6 +724,33 @@ const createStyles = ({ colors }: Theme) =>
     fontSize: 11,
     lineHeight: 15,
     color: colors.muted,
+  },
+  pushRow: {
+    gap: spacing.sm,
+  },
+  pushRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  pushRowText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  detailsToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    paddingVertical: spacing.xs,
+  },
+  detailsToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.brandText,
   },
   inlineNote: {
     flexDirection: 'row',

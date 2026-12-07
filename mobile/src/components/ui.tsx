@@ -155,11 +155,13 @@ export function Badge({
   tone = 'neutral',
   icon,
   style,
+  uppercase = true,
 }: {
   label: string;
   tone?: 'red' | 'amber' | 'green' | 'blue' | 'navy' | 'neutral' | 'purple';
   icon?: IconName;
   style?: StyleProp<ViewStyle>;
+  uppercase?: boolean;
 }) {
   const theme = useTheme();
   const badgePalettes = useMemo(() => createBadgePalettes(theme), [theme]);
@@ -168,7 +170,7 @@ export function Badge({
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }, style]}>
       {icon ? <Ionicons name={icon} size={12} color={palette.fg} /> : null}
-      <Text style={[styles.badgeText, { color: palette.fg }]}>{label}</Text>
+      <Text style={[styles.badgeText, { color: palette.fg }, ...(uppercase === false ? [{ textTransform: 'none' as const }] : [])]}>{label}</Text>
     </View>
   );
 }
