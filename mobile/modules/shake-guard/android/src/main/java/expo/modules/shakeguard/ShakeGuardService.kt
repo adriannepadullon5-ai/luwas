@@ -7,14 +7,17 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
-import android.os.ServiceInfo
-import android.sensor.Sensor
-import android.sensor.SensorEvent
-import android.sensor.SensorEventListener
-import android.sensor.SensorManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.content.pm.ServiceInfo
 
 class ShakeGuardService : Service() {
 
@@ -47,11 +50,15 @@ class ShakeGuardService : Service() {
 
   override fun onCreate() {
     super.onCreate()
-    startForeground(
-      NOTIFICATION_ID,
-      buildForegroundNotification(),
-      ServiceInfo.FOREGROUND_SERVICE_LOCATION,
-    )
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+      startForeground(
+        NOTIFICATION_ID,
+        buildForegroundNotification(),
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+      )
+    } else {
+      startForeground(NOTIFICATION_ID, buildForegroundNotification())
+    }
     startListening()
   }
 
@@ -68,35 +75,47 @@ class ShakeGuardService : Service() {
     return START_NOT_STICKY
   }
 
+  override fun onBind(intent: Intent?): IBinder? = null
+
   override fun onDestroy() {
     cancelCountdown()
-    listener?.let { sensorManager?.unregisterListener(it, sensor) }
+    val l = listener
+    if (l != null) sensorManager?.unregisterListener(l)
     sensorManager = null
     sensor = null
     listener = null
-    stopForeground(true)
+    stopForeground(STOP_FOREGROUND_REMOVE)
   }
 
   private fun startListening() {
     val manager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
-    val wakeSensor =
-      manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER_WAKEUP)
-        ?: manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    // Prefer the wake-up accelerometer so the sensor can wake the CPU from idle.
+    // Fall back to the normal accelerometer when unavailable.
+    val wakeSensor = manager.getDefaultSensor(21 /* TYPE_ACCELEROMETER_WAKEUP */)
+      ?: manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+      ?: return
     sensor = wakeSensor
     val eventListener =
       object : SensorEventListener {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
         override fun onSensorChanged(event: SensorEvent) {
-          val sample = AccelSample(event.values[0], event.values[1], event.values[2])
-          if (detector.feed(sample, event.timestamp)) {
+          val sample = AccelSample(
+            event.values[0].toDouble(),
+            event.values[1].toDouble(),
+            event.values[2].toDouble(),
+          )
+          // SensorEvent.timestamp is nanoseconds; the detector compares against millisecond windows.
+          val nowMs = event.timestamp / 1_000_000L
+          if (detector.feed(sample, nowMs)) {
             onShakeDetected()
           }
         }
       }
     listener = eventListener
     sensorManager = manager
-    manager.registerListener(eventListener, sensor, SENSOR_PERIOD_US, SENSOR_LATENCY_US)
+    // Batching (maxReportLatencyUs) lets the CPU sleep between batches.
+    manager.registerListener(eventListener, wakeSensor, SENSOR_PERIOD_US.toInt(), SENSOR_LATENCY_US.toInt())
   }
 
   private fun cancelCountdown() {
@@ -112,7 +131,9 @@ class ShakeGuardService : Service() {
       NotificationChannel(CHANNEL_ID, "Luwas Silent SOS", NotificationManager.IMPORTANCE_LOW).apply {
         description = "Luwas keeps a low-importance notification while background shake SOS is armed."
       }
-    manager.createChannel(channel)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      manager.createNotificationChannel(channel)
+    }
     val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
     val contentIntent =
       if (launchIntent != null) {
@@ -137,12 +158,18 @@ class ShakeGuardService : Service() {
         Intent(ACTION_STOP).setPackage(packageName),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
-    return Notification.Builder(this, CHANNEL_ID)
+    val builder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      Notification.Builder(this, CHANNEL_ID)
+    } else {
+      @Suppress("DEPRECATION")
+      Notification.Builder(this)
+    }
+    return builder
       .setSmallIcon(R.drawable.ic_shake_guard)
       .setContentTitle("Luwas Silent SOS is on")
       .setContentText("Shake to send a silent SOS")
       .setContentIntent(contentIntent)
-      .addAction(R.drawable.ic_shake_guard, "Turn off", turnOffIntent)
+      .addAction(Notification.Action.Builder(R.drawable.ic_shake_guard, "Turn off", turnOffIntent).build())
       .setOngoing(true)
       .build()
   }
@@ -168,11 +195,13 @@ class ShakeGuardService : Service() {
 
   private fun buildCountdownNotification(): Notification {
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    val channel =
-      NotificationChannel(CHANNEL_COUNTDOWN_ID, "Luwas Silent SOS", NotificationManager.IMPORTANCE_HIGH).apply {
-        description = "Luwas waits for the student to cancel a background shake SOS."
-      }
-    manager.createChannel(channel)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      val channel =
+        NotificationChannel(CHANNEL_COUNTDOWN_ID, "Luwas Silent SOS", NotificationManager.IMPORTANCE_HIGH).apply {
+          description = "Luwas waits for the student to cancel a background shake SOS."
+        }
+      manager.createNotificationChannel(channel)
+    }
     val cancelIntent =
       PendingIntent.getBroadcast(
         this,
@@ -180,22 +209,26 @@ class ShakeGuardService : Service() {
         Intent(ACTION_CANCEL).setPackage(packageName),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
-    return Notification.Builder(this, CHANNEL_COUNTDOWN_ID)
+    val builder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      Notification.Builder(this, CHANNEL_COUNTDOWN_ID)
+    } else {
+      @Suppress("DEPRECATION")
+      Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH)
+    }
+    return builder
       .setSmallIcon(R.drawable.ic_shake_guard)
       .setContentTitle(COUNTDOWN_TITLE)
       .setContentText(COUNTDOWN_TEXT)
-      .setPriority(Notification.PRIORITY_HIGH)
-      .setCategory(Notification.CATEGORY_ALERT)
-      .setContentIntent(
-        buildContentIntent(),
-      )
-      .addAction(R.drawable.ic_shake_guard, "Cancel", cancelIntent)
+      .setCategory(Notification.CATEGORY_ALARM)
+      .setContentIntent(buildContentIntent())
+      .addAction(Notification.Action.Builder(R.drawable.ic_shake_guard, "Cancel", cancelIntent).build())
       .setAutoCancel(false)
       .build()
   }
 
   private fun onShakeDetected() {
     cancelCountdown()
+    vibrateWarning()
     val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     manager.notify(COUNTDOWN_NOTIFICATION_ID, buildCountdownNotification())
 
@@ -211,7 +244,19 @@ class ShakeGuardService : Service() {
     )
   }
 
+  private fun vibrateWarning() {
+    val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+      val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+      vm.defaultVibrator
+    } else {
+      @Suppress("DEPRECATION")
+      getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    }
+    val pattern = longArrayOf(0, 400, 200, 400, 200, 600)
+    vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+  }
+
   private fun fireTask() {
-    ShakeGuardFiring.fire(COUNTDOWN_TASK_NAME, Bundle())
+    ShakeGuardFiring.fire(COUNTDOWN_TASK_NAME)
   }
 }

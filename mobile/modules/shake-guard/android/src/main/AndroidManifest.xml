@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!--
-    This module declares no permissions of its own; the app's main manifest declares:
+    Permissions rationale (declared by the app manifest / app config, not duplicated here):
     - FOREGROUND_SERVICE + FOREGROUND_SERVICE_LOCATION: required to run the shake guard
       as a foreground service while listening for shakes (location type because the alert
       captures/sends location).
@@ -10,5 +10,26 @@
       not in the foreground / screen is off.
     - RECEIVE_BOOT_COMPLETED: required to restart the guard after reboot, only when the
       feature was enabled and a signed-in session exists.
+
+    Components below are merged into the app manifest by Expo autolinking.
   -->
+  <application>
+    <service
+      android:name="expo.modules.shakeguard.ShakeGuardService"
+      android:exported="false"
+      android:foregroundServiceType="location" />
+    <receiver
+      android:name="expo.modules.shakeguard.ShakeGuardReceiver"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="expo.modules.shakeguard.action.STOP" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="expo.modules.shakeguard.action.CANCEL" />
+      </intent-filter>
+    </receiver>
+  </application>
 </manifest>

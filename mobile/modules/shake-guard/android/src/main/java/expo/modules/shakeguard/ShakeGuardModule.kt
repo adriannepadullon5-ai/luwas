@@ -22,7 +22,7 @@ class ShakeGuardModule : Module() {
 
     Function("stop") { stopService() }
 
-    Function("isRunning") { running }
+    Function("isRunning") { isServiceRunning() }
 
     AsyncFunction("fireTask") { taskName: String -> fireTask(taskName) }
   }
@@ -36,7 +36,11 @@ class ShakeGuardModule : Module() {
       .putBoolean(KEY_ENABLED, true)
       .apply()
     ShakeGuardFiring.setModule(this)
-    context.startService(Intent(context, ShakeGuardService::class.java))
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+      context.startForegroundService(Intent(context, ShakeGuardService::class.java))
+    } else {
+      context.startService(Intent(context, ShakeGuardService::class.java))
+    }
   }
 
   fun stopService() {
@@ -47,6 +51,14 @@ class ShakeGuardModule : Module() {
       .putBoolean(KEY_ENABLED, false)
       .apply()
     context.stopService(Intent(context, ShakeGuardService::class.java))
+  }
+
+  private fun isServiceRunning(): Boolean {
+    val context = appContext.reactContext ?: return running
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return running
+    @Suppress("DEPRECATION")
+    val services = manager.getRunningServices(Int.MAX_VALUE) ?: return running
+    return services.any { it.service.className == ShakeGuardService::class.java.name }
   }
 
   fun fireTask(taskName: String) {

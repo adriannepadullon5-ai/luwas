@@ -13,7 +13,7 @@ object ShakeGuardFiring {
     moduleRef = module
   }
 
-  fun fire(taskName: String, data: Bundle) {
-    moduleRef?.fireTask(taskName, data)
+  fun fire(taskName: String) {
+    moduleRef?.fireTask(taskName)
   }
 }
