@@ -1,2 +1,14 @@
-<manifest />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!--
+    This module declares no permissions of its own; the app's main manifest declares:
+    - FOREGROUND_SERVICE + FOREGROUND_SERVICE_LOCATION: required to run the shake guard
+      as a foreground service while listening for shakes (location type because the alert
+      captures/sends location).
+    - POST_NOTIFICATIONS: required on Android 13+ to show the persistent guard notification
+      and the 5-second countdown notification.
+    - ACCESS_BACKGROUND_LOCATION: required to obtain location for the SOS when the app is
+      not in the foreground / screen is off.
+    - RECEIVE_BOOT_COMPLETED: required to restart the guard after reboot, only when the
+      feature was enabled and a signed-in session exists.
+  -->
 </manifest>
