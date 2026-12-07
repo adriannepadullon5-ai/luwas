@@ -3,8 +3,12 @@ package expo.modules.shakeguard
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Bundle
+import android.os.Parcelable
+import expo.modules.interfaces.taskManager.TaskManagerInterface
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.UUID
 
 class ShakeGuardModule : Module() {
   private var running = false
@@ -19,9 +23,11 @@ class ShakeGuardModule : Module() {
     Function("stop") { stopService() }
 
     Function("isRunning") { running }
+
+    AsyncFunction("fireTask") { taskName: String -> fireTask(taskName) }
   }
 
-  private fun startService() {
+  fun startService() {
     if (running) return
     running = true
     val context = appContext.reactContext ?: return
@@ -29,10 +35,11 @@ class ShakeGuardModule : Module() {
       .edit()
       .putBoolean(KEY_ENABLED, true)
       .apply()
+    ShakeGuardFiring.setModule(this)
     context.startService(Intent(context, ShakeGuardService::class.java))
   }
 
-  private fun stopService() {
+  fun stopService() {
     running = false
     val context = appContext.reactContext ?: return
     context.getSharedPreferences(SHARED_PREFS, Context.MODE_PRIVATE)
@@ -40,6 +47,23 @@ class ShakeGuardModule : Module() {
       .putBoolean(KEY_ENABLED, false)
       .apply()
     context.stopService(Intent(context, ShakeGuardService::class.java))
+  }
+
+  fun fireTask(taskName: String) {
+    val taskManager = appContext.legacyModule<TaskManagerInterface>()
+    val body =
+      Bundle().apply {
+        putBundle(
+          "executionInfo",
+          Bundle().apply {
+            putString("eventId", UUID.randomUUID().toString())
+            putString("taskName", taskName)
+          },
+        )
+        putBundle("data", Bundle())
+        putBundle("error", Bundle())
+      }
+    taskManager?.executeTaskWithBody(body)
   }
 
   companion object {
