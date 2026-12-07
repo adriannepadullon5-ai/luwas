@@ -67,6 +67,14 @@ export const SCHOOL_DIRECTORY: DirectoryPerson[] = [
     contact: '+63 917 100 0001',
   },
   {
+    idNumber: '2023-0642',
+    name: 'Adrianne Zyron N. Padullon',
+    role: 'student',
+    programCode: 'BSIT',
+    disability: '',
+    contact: '+63 917 000 0642',
+  },
+  {
     idNumber: 'ADM-BSN',
     name: 'Lorna Aquino',
     role: 'admin',

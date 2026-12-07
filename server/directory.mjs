@@ -22,6 +22,7 @@ export const DIRECTORY = [
   { idNumber: '2023-07741', name: 'Grace Lim', role: 'student', programCode: 'BSCE', disability: 'Chronic illness', contact: '+63 917 000 0774' },
   { idNumber: '2022-06652', name: 'Carlo Mendoza', role: 'student', programCode: 'BSIT', disability: 'Deaf / hard of hearing', contact: '+63 917 000 0665' },
   { idNumber: 'ADM-BSIT', name: 'Rico Fernandez', role: 'admin', adminLevel: 'program', adminProgram: 'BSIT', title: 'BSIT Program Coordinator', contact: '+63 917 100 0001' },
+  { idNumber: '2023-0642', name: 'Adrianne Zyron N. Padullon', role: 'student', programCode: 'BSIT', disability: '', contact: '+63 917 000 0642' },
   { idNumber: 'ADM-BSN', name: 'Lorna Aquino', role: 'admin', adminLevel: 'program', adminProgram: 'BSN', title: 'BSN Program Coordinator', contact: '+63 917 100 0002' },
   { idNumber: 'ADM-BSBA', name: 'Dennis Tan', role: 'admin', adminLevel: 'program', adminProgram: 'BSBA', title: 'BSBA Program Coordinator', contact: '+63 917 100 0003' },
   { idNumber: 'CAMPUS-0001', name: 'Engr. Liza Ramos', role: 'admin', adminLevel: 'campus', title: 'Campus Emergency Director', contact: '+63 917 100 0000' },
