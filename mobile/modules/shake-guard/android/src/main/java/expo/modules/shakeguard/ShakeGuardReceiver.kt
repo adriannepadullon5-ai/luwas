@@ -25,8 +25,17 @@ class ShakeGuardReceiver : BroadcastReceiver() {
           )
         }
       }
-      ACTION_STOP, ACTION_CANCEL -> {
+      ACTION_STOP -> {
+        context.getSharedPreferences(SHARED_PREFS, Context.MODE_PRIVATE)
+          .edit()
+          .putBoolean(KEY_ENABLED, false)
+          .apply()
         context.stopService(Intent(context, ShakeGuardService::class.java))
+      }
+      ACTION_CANCEL -> {
+        // Cancel only the countdown; keep the guard running.
+        val cancelIntent = Intent(context, ShakeGuardService::class.java).setAction(ACTION_CANCEL)
+        context.startService(cancelIntent)
       }
     }
   }

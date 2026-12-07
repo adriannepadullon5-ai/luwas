@@ -57,7 +57,12 @@ class ShakeGuardService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
-      ACTION_STOP -> cancelCountdown()
+      ACTION_STOP -> {
+        cancelCountdown()
+        stopForeground(true)
+        stopSelf()
+        return START_NOT_STICKY
+      }
       ACTION_CANCEL -> cancelCountdown()
     }
     return START_NOT_STICKY
