@@ -27,6 +27,7 @@ import {
   registerForPush,
 } from '../lib/push';
 import { pushStatusDetail, pushStatusText } from '../lib/pushStatus';
+import { startShakeGuard, stopShakeGuard } from '../lib/shakeGuard';
 import { decideLoginMode, describeConnectionFailure } from '../lib/connectionMessages';
 import { checkServerDetailed } from '../lib/serverCheck';
 import { DEFAULT_PREFERENCES, storage } from '../lib/storage';
@@ -555,6 +556,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!voicePermissionDenied) voiceDeniedNotified.current = false;
   }, [voicePermissionDenied]);
+
+  // Background silent SOS: start the native shake guard while the screen-off feature is on.
+  useEffect(() => {
+    if (!prefs.backgroundShakeEnabled) return;
+    if (!user || user.role !== 'student') {
+      stopShakeGuard();
+      return;
+    }
+    if (Platform.OS !== 'android') return;
+    void startShakeGuard();
+    return () => stopShakeGuard();
+  }, [prefs.backgroundShakeEnabled, user]);
 
   const value = useMemo<AppContextValue>(
     () => ({

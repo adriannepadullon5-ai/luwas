@@ -130,6 +130,8 @@ export interface Preferences {
   voiceSosEnabled: boolean;
   /** Accessibility: disable pulses, slides, and other non-essential motion. */
   reduceMotion: boolean;
+  /** Accessibility: silent SOS from a background shake while the screen is off. Android only. */
+  backgroundShakeEnabled: boolean;
   /** Accessibility: trusted person responders can call. */
   caregiverName: string;
   caregiverPhone: string;

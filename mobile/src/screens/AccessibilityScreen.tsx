@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -20,6 +20,14 @@ import {
 import { testVibration } from '../lib/haptics';
 import { EMERGENCY_SIREN_NOTE, RAISE_ALARM_VOLUME_NOTE } from '../lib/emergencyAlerts';
 import { testSiren } from '../lib/sirenAudio';
+import {
+  disableBackgroundShake,
+  enableBackgroundShake,
+  getBackgroundShakeCheck,
+  isBackgroundShakeSupported,
+  openBatteryOptimizationSettings,
+  type BackgroundShakeCheck,
+} from '../lib/backgroundShake';
 import { useResponsive } from '../lib/responsive';
 import { radii, spacing, type Theme } from '../theme';
 import { useTheme } from '../context/ThemeContext';
@@ -45,6 +53,38 @@ export function AccessibilityScreen() {
   } = useApp();
 
   const isStudent = user?.role === 'student';
+  const [bgCheck, setBgCheck] = useState<BackgroundShakeCheck | null>(null);
+  const bgSupported = isBackgroundShakeSupported();
+
+  useEffect(() => {
+    if (!bgSupported) return;
+    let cancelled = false;
+    void (async () => {
+      const check = await getBackgroundShakeCheck();
+      if (!cancelled) setBgCheck(check);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bgSupported, prefs.backgroundShakeEnabled]);
+
+  const onBackgroundShakeToggle = async (value: boolean) => {
+    if (!value) {
+      await disableBackgroundShake();
+      updatePreferences({ backgroundShakeEnabled: false });
+      notify('Background Silent SOS is off.', 'info');
+      setBgCheck(await getBackgroundShakeCheck());
+      return;
+    }
+    updatePreferences({ backgroundShakeEnabled: true });
+    const check = await enableBackgroundShake();
+    setBgCheck(check);
+    if (check.status === 'running') {
+      notify('Background Silent SOS is on. Keep the notification on so it can work.', 'success');
+    } else {
+      notify('Background Silent SOS needs permission before it can run.', 'warning');
+    }
+  };
   const scaleOption =
     TEXT_SCALE_OPTIONS.find((option) => option.value === prefs.textScale) ??
     TEXT_SCALE_OPTIONS[0];
@@ -265,6 +305,71 @@ export function AccessibilityScreen() {
                   The motion sensor is unavailable here. Shake-to-SOS works on a physical phone.
                 </Text>
               </View>
+            ) : null}
+
+            {bgSupported ? (
+              <>
+                <Divider />
+                <ToggleRow
+                  icon="shield-checkmark-outline"
+                  iconBg={colors.blueSoft}
+                  iconColor={colors.blueText}
+                  title="Silent SOS when the screen is off"
+                  description={"Keeps a notification on, uses more battery, and needs location \"Allow all the time\". Works only on Android."}
+                  value={prefs.backgroundShakeEnabled}
+                  onValueChange={(value) => void onBackgroundShakeToggle(value)}
+                  accessibilityLabel="Enable silent SOS when the screen is off"
+                />
+
+                {prefs.backgroundShakeEnabled ? (
+                  <View style={styles.bgShakeBox}>
+                    <View style={styles.bgShakeStatusRow}>
+                      <Text style={styles.bgShakeStatusLabel}>Status</Text>
+                      <Badge
+                        label={
+                          bgCheck?.status === 'running'
+                            ? 'Running'
+                            : bgCheck?.status === 'needs_permission'
+                              ? 'Needs permission'
+                              : 'Stopped by the phone'
+                        }
+                        tone={
+                          bgCheck?.status === 'running'
+                            ? 'green'
+                            : bgCheck?.status === 'needs_permission'
+                              ? 'amber'
+                              : 'red'
+                        }
+                        uppercase={false}
+                      />
+                    </View>
+
+                    <Text style={styles.bgShakeStep}>Notification permission: lets Luwas show the countdown and the on notification.</Text>
+                    <Text style={styles.bgShakeStep}>Background location: lets responders get your location even when the app is closed.</Text>
+                    <Text style={styles.bgShakeStep}>Battery optimization: turn it off for Luwas so the phone does not stop Silent SOS.</Text>
+
+                    <View style={styles.bgShakeActions}>
+                      {bgCheck?.status !== 'running' ? (
+                        <Button
+                          label="Fix / check again"
+                          variant="secondary"
+                          onPress={() => void (async () => {
+                            const check = await enableBackgroundShake();
+                            setBgCheck(check);
+                          })()}
+                          accessibilityLabel="Check background silent SOS permissions and status"
+                        />
+                      ) : null}
+                      <Button
+                        label="Battery settings"
+                        variant="ghost"
+                        onPress={() => void openBatteryOptimizationSettings()}
+                        accessibilityLabel="Open battery optimization settings"
+                      />
+                    </View>
+                  </View>
+                ) : null}
+              </>
             ) : null}
 
             <Divider />
@@ -822,6 +927,33 @@ const createStyles = ({ colors }: Theme) =>
     fontSize: 10.5,
     lineHeight: 15,
     color: colors.amberText,
+  },
+  bgShakeBox: {
+    marginTop: spacing.md,
+    gap: spacing.sm,
+  },
+  bgShakeStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  bgShakeStatusLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  bgShakeStep: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.muted,
+  },
+  bgShakeActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
   systemCard: {
     flexDirection: 'row',

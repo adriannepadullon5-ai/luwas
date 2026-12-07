@@ -25,6 +25,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   raiseAlarmVolume: true,
   voiceSosEnabled: false,
   reduceMotion: false,
+  backgroundShakeEnabled: false,
   caregiverName: '',
   caregiverPhone: '',
   manualLocation: null,
@@ -60,6 +61,10 @@ function migratePreferences(stored: Partial<Preferences> | null): Preferences {
       typeof stored?.raiseAlarmVolume === 'boolean'
         ? stored.raiseAlarmVolume
         : DEFAULT_PREFERENCES.raiseAlarmVolume,
+    backgroundShakeEnabled:
+      typeof stored?.backgroundShakeEnabled === 'boolean'
+        ? stored.backgroundShakeEnabled
+        : DEFAULT_PREFERENCES.backgroundShakeEnabled,
   };
 }
 
