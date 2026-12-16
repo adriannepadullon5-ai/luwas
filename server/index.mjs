@@ -55,10 +55,14 @@ const SERVER_BUILD_HASH = crypto
   .digest('hex')
   .slice(0, 12);
 
-// LUWAS_DATA_DIR lets the tests (and a real deployment) keep state outside the source folder.
+// LUWAS_DATA_DIR/LUWAS_DATA_FILE let tests and deployments keep state outside the source folder.
 const DATA_DIR = process.env.LUWAS_DATA_DIR ? path.resolve(process.env.LUWAS_DATA_DIR) : __dirname;
-const DATA_FILE = path.join(DATA_DIR, 'data.json');
-const SECRET_FILE = path.join(DATA_DIR, '.secret');
+const DATA_FILE = process.env.LUWAS_DATA_FILE
+  ? path.resolve(process.env.LUWAS_DATA_FILE)
+  : path.join(DATA_DIR, 'data.json');
+const SECRET_FILE = process.env.LUWAS_SECRET_FILE
+  ? path.resolve(process.env.LUWAS_SECRET_FILE)
+  : path.join(DATA_DIR, '.secret');
 const ADMIN_DIST = process.env.LUWAS_ADMIN_DIST
   ? path.resolve(process.env.LUWAS_ADMIN_DIST)
   : path.join(__dirname, '..', 'admin-web', 'dist');
@@ -117,6 +121,7 @@ function loadSecret() {
   }
   const created = crypto.randomBytes(48).toString('base64url');
   try {
+    fs.mkdirSync(path.dirname(SECRET_FILE), { recursive: true });
     fs.writeFileSync(SECRET_FILE, created, { mode: 0o600 });
   } catch (error) {
     console.error('[luwas] Could not save signing secret (tokens will reset on restart):', error.message);
@@ -266,6 +271,7 @@ const sseClients = new Map(); // response -> directory person
 
 function persist() {
   try {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     const tmp = `${DATA_FILE}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
     fs.renameSync(tmp, DATA_FILE);

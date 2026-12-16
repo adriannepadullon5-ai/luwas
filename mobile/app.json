@@ -26,7 +26,12 @@
         "VIBRATE",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#C62828",
@@ -67,10 +72,12 @@
           "web": true
         }
       },
+      "pushConfigured": true,
+      "allowCleartextTraffic": false,
       "eas": {
-        "projectId": "1449d4e0-ace4-48f3-a8f7-de002a098bea"
+        "projectId": "b7bb0dd6-563a-4add-8c5c-c0d1943e125e"
       }
     },
-    "owner": "kian_manatad"
+    "owner": "fuhrer_arsonist"
   }
 }
